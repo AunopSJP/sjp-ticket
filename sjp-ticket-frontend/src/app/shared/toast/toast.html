@@ -1,0 +1,12 @@
+@if (toastService.toast(); as toast) {
+  <div
+    class="app-toast"
+    [class.error]="toast.type === 'error'"
+    [class.info]="toast.type === 'info'"
+    [attr.role]="toast.type === 'error' ? 'alert' : 'status'"
+    aria-live="polite"
+  >
+    <span class="app-toast-message">{{ toast.message }}</span>
+    <button type="button" class="app-toast-close" (click)="toastService.dismiss()" aria-label="ปิดแจ้งเตือน">✕</button>
+  </div>
+}

@@ -1,0 +1,1342 @@
+/* ==========================================================================
+   ธีมเฉพาะหน้านี้ (ล็อกเป็นธีมเดียวเสมอ ไม่ผูกกับ ThemeService)
+   เหตุผล: กลุ่มผู้ใช้เป้าหมายคือเด็กและผู้สูงอายุ การมีปุ่มสลับธีมเพิ่มความ
+   สับสนโดยไม่จำเป็น จึงกำหนดโทนสีตายตัวตาม Brand Guideline ที่ได้รับมา
+   0F1420 / 4C46E0 / 6366F1 / 161D2C
+   ตัวแปรทั้งหมดประกาศไว้ที่ :host เพื่อ override ตัวแปร global เฉพาะ subtree
+   ของ component นี้เท่านั้น ไม่กระทบหน้า admin อื่นๆ
+
+   หมายเหตุการแปลงเป็น Tailwind (v4): layout/spacing/typography ส่วนใหญ่ย้ายไปเป็น
+   Tailwind utility class ใน .html แล้ว เหลือเฉพาะจุดที่ Tailwind arbitrary-value
+   ทำไม่ได้สะอาด/เสี่ยง regression สูง เช่น sibling-selector toggle switch,
+   pseudo-element checkmark badge ที่ใช้ร่วมกัน 2 component, gradient-clip text
+   ========================================================================== */
+:host {
+  --tf-bg: #0f1420;
+  --tf-surface: #161d2c;
+  --tf-surface-raised: #1c2436;
+  --tf-primary: #4c46e0;
+  --tf-primary-light: #6366f1;
+  --tf-primary-soft: rgba(99, 102, 241, 0.16);
+  --tf-text: #f4f5fa;
+  /* สว่างขึ้นเล็กน้อยจากค่าเดิม (#9aa3c0/#6b7490) เพื่อคอนทราสต์ที่อ่านง่ายขึ้นสำหรับผู้สูงอายุ
+     โดยเฉพาะจุดที่ตัวอักษรเล็ก (meta info, hint text) */
+  --tf-text-secondary: #aab3d1;
+  --tf-text-faint: #7d86a3;
+  --tf-border: rgba(148, 158, 199, 0.16);
+  --tf-border-strong: rgba(148, 158, 199, 0.28);
+  /* ใช้เฉพาะจุดเน้น "สำเร็จ" เล็กๆ (เช่น ไอคอนวงกลมในการ์ดยืนยันแก้ปัญหา) ไม่ใช่สีหลักของการ์ด/ปุ่ม */
+  --tf-success: #34d399;
+  --tf-success-soft: rgba(52, 211, 153, 0.14);
+
+  /* map เข้ากับตัวแปร global เดิม เพื่อให้ element ที่ยังอ้าง var(--color-*) ใช้งานได้ปกติ */
+  --color-bg: var(--tf-bg);
+  --color-surface: var(--tf-surface);
+  --color-text: var(--tf-text);
+  --color-text-secondary: var(--tf-text-secondary);
+  --color-text-faint: var(--tf-text-faint);
+  --color-border: var(--tf-border);
+  --color-primary: var(--tf-primary);
+  --color-primary-hover: var(--tf-primary-light);
+  --color-primary-soft: var(--tf-primary-soft);
+
+  color-scheme: dark;
+}
+
+@keyframes line-check-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.line-check-spinner {
+  animation: line-check-spin 0.8s linear infinite;
+}
+
+/* Mobile header: แยกแบรนด์และเครื่องมือเป็นคนละแถว เพื่อไม่ให้ชื่อระบบโดนปุ่มบีบ */
+@media (max-width: 640px) {
+  .ticket-page-header {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .ticket-page-brand {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .ticket-page-brand h1 {
+    white-space: nowrap;
+  }
+
+  .ticket-page-subtitle {
+    display: none;
+  }
+
+  .ticket-user-actions {
+    width: 100%;
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 390px) {
+  .ticket-user-actions {
+    gap: 5px;
+  }
+
+  .ticket-user-actions button {
+    min-width: 38px;
+    padding-left: 9px !important;
+    padding-right: 9px !important;
+  }
+
+  .ticket-user-actions button span {
+    font-size: 0;
+    gap: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .ticket-page-header {
+    gap: 12px;
+  }
+
+  .ticket-page-brand {
+    gap: 11px;
+  }
+
+  .ticket-page-brand h1 {
+    font-size: 20px;
+  }
+
+  .ticket-user-actions {
+    justify-content: stretch;
+  }
+
+  .ticket-user-actions > button {
+    flex: 1 1 0;
+  }
+
+  .tab-nav {
+    gap: 4px;
+    padding: 5px;
+  }
+
+  .tab-nav button {
+    min-width: 0;
+    padding: 14px 5px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 860px) {
+  .chat-float-overlay { position: fixed; inset: 0; z-index: 100; display: flex; align-items: flex-end; padding: 0; }
+  .chat-float-window { width: 100%; max-width: 560px; height: min(92dvh, 760px); max-height: calc(100dvh - env(safe-area-inset-top)); margin: 0 auto; border-radius: 22px 22px 0 0; overflow: hidden; }
+  .chat-float-header { flex: 0 0 auto; padding: 12px max(14px, env(safe-area-inset-left)) 12px; }
+  .chat-float-heading { flex: 1; min-width: 0; }
+  .chat-ticket-picker { max-width: min(100%, 360px); }
+  .chat-float-messages { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 14px max(12px, env(safe-area-inset-left)) 18px; }
+  .chat-float-input-row { flex: 0 0 auto; padding: 10px max(12px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-bottom)); }
+  .chat-float-input { font-size: 16px; max-height: 104px; }
+}
+
+@media (max-width: 860px) and (max-height: 520px) {
+  .chat-float-window { height: 100dvh; border-radius: 0; }
+  .chat-sheet-handle { margin-top: 5px; }
+  .chat-float-header { padding-top: 6px; padding-bottom: 7px; }
+  .chat-float-messages { padding-top: 8px; padding-bottom: 8px; }
+}
+
+/* Keep the LINE logout action visible on narrow phones. */
+@media (max-width: 480px) {
+  .ticket-user-actions {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+    gap: 8px;
+  }
+  .ticket-user-actions > div { min-width: 0; }
+  .ticket-user-actions > div > button { width: 44px; }
+  .ticket-user-actions > button { min-width: 0 !important; width: 100%; }
+  .ticket-user-actions > button:last-child { padding-left: 8px !important; padding-right: 8px !important; }
+  .ticket-user-actions > button:last-child span { font-size: 11px; white-space: nowrap; }
+}
+
+/* Mobile usability pass: keep the form readable and thumb-friendly. */
+@media (max-width: 640px) {
+  .ticket-form-shell,
+  .form-card,
+  .ticket-form-card {
+    width: 100%;
+    max-width: none;
+    border-radius: 14px;
+  }
+
+  .step-navigation,
+  .form-actions {
+    gap: 8px;
+  }
+
+  .step-navigation button,
+  .form-actions button,
+  .btn-submit {
+    min-height: 48px;
+    flex: 1 1 0;
+  }
+
+  input,
+  select,
+  textarea,
+  .form-control {
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  textarea { min-height: 110px; }
+
+  .chat-float-window {
+    width: 100vw;
+    max-width: 100vw;
+    height: min(88dvh, 720px);
+    max-height: none;
+    border-radius: 18px 18px 0 0;
+  }
+
+  .chat-float-overlay { align-items: flex-end; }
+  .chat-float-messages { min-height: 0; }
+  .chat-float-input-row { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+}
+/* .icon-spin ย้ายไปเป็น utility กลางที่ styles.css (@layer components) ใช้ร่วมกันทุกหน้าแล้ว */
+
+/* ============================== Tab nav: active state (gradient คุมด้วย [style] ใน .html แล้ว, เหลือแค่ hover) ============================== */
+.tab-nav button:not(.tab-active):hover {
+  color: var(--tf-text);
+  background: rgba(148, 158, 199, 0.08);
+}
+
+.tab-nav button {
+  white-space: nowrap;
+}
+
+/* จอมือถือแคบ: เขียนเป็น plain CSS แทน Tailwind arbitrary variant ตรงๆ กันปัญหา build ไม่ generate
+   rule ให้ (เจอจริง: ปุ่ม "แจ้งปัญหาใหม่"/"ติดตามสถานะปัญหา" ตัวหนังสือแตกคำแยกบรรทัดเป็นแนวตั้ง
+   เพราะพื้นที่เหลือน้อยกว่าที่คิดไว้ตอนใช้ breakpoint 400px - ขยับเป็น 480px และลด icon/font/gap
+   ให้เหลือพื้นที่ให้ตัวหนังสือมากขึ้นชัดเจน) */
+@media (max-width: 480px) {
+  .tab-nav button {
+    gap: 4px;
+    padding: 13px 4px;
+    font-size: 12px;
+  }
+  .tab-nav button app-icon {
+    display: none;
+  }
+}
+
+/* ============================== Card ============================== */
+.card {
+  background: var(--tf-surface);
+  border: 1px solid var(--tf-border);
+  border-radius: 24px;
+  padding: 28px 24px;
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: 20px 16px;
+    border-radius: 18px;
+  }
+}
+
+.step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--tf-primary-soft);
+  color: var(--tf-primary-light);
+  font-size: 11px;
+  font-weight: 800;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+/* ============================== Input พื้นฐาน (ใช้ร่วมกันทั้งฟอร์ม) ============================== */
+input[type='text'],
+input[type='email'],
+textarea {
+  background: var(--tf-bg);
+  border: 1.5px solid var(--tf-border);
+  color: var(--tf-text);
+  padding: 15px 18px;
+  border-radius: 14px;
+  font-size: 16px;
+  outline: none;
+  transition: all 0.2s;
+  width: 100%;
+}
+textarea {
+  /* กันผู้ใช้ลากขยาย/ย่อกล่องข้อความเอง (มือซนแล้ว UI เพี้ยน) - ความสูงคุมด้วย rows ที่ template แทน */
+  resize: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--tf-text-faint);
+}
+
+input:focus,
+textarea:focus {
+  border-color: var(--tf-primary-light);
+  box-shadow: 0 0 0 4px var(--tf-primary-soft);
+}
+
+input.invalid {
+  border-color: #f87171 !important;
+  background-color: rgba(248, 113, 113, 0.08);
+}
+
+/* ช่องชื่อผู้แจ้ง - ดีไซน์แบบ pill ตรงกลาง เผื่อรองรับการ auto-fill จาก LINE LIFF ในอนาคต */
+.name-input {
+  text-align: center;
+  font-weight: 500;
+  border-radius: 999px;
+  padding: 16px 20px;
+  background: var(--tf-surface-raised);
+  border: 1.5px solid var(--tf-border);
+}
+.name-input:focus {
+  background: var(--tf-bg);
+}
+
+/* ============================== แผนกที่รับผิดชอบ (ปุ่มใหญ่แตะง่าย) ============================== */
+.department-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  min-height: 96px;
+  padding: 14px 8px;
+  border-radius: 18px;
+  border: 2px solid var(--tf-border);
+  background: var(--tf-surface-raised);
+  color: var(--tf-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+/* checkmark badge มุมขวาบน - ใช้ร่วมกัน 2 ปุ่ม (แผนก/ความเร่งด่วน) ผ่าน ::after เดียวกัน
+   คง CSS จริงไว้เพราะ Tailwind ไม่มี utility สำหรับ content/pseudo-element ข้าม component ได้สะอาด */
+.department-btn.selected::after,
+.priority-btn.selected::after {
+  content: '✓';
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #22c55e;
+  color: white;
+  font-size: 12px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.department-btn:hover {
+  border-color: var(--tf-primary-light);
+  transform: translateY(-1px);
+}
+
+.department-btn:active {
+  transform: translateY(0);
+}
+
+.department-btn.selected {
+  background: var(--tf-primary);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 8px 16px -8px rgba(76, 70, 224, 0.55);
+}
+
+.department-btn.invalid-outline {
+  border-color: rgba(248, 113, 113, 0.6);
+}
+
+.symptom-chip {
+  border: 2px solid var(--tf-border);
+  background: var(--tf-surface-raised);
+  color: var(--tf-text);
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.symptom-chip:hover {
+  border-color: var(--tf-primary-light);
+}
+.symptom-chip.selected {
+  background: var(--tf-primary);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.btn-toggle-more {
+  width: 100%;
+  background: linear-gradient(180deg, var(--tf-surface-raised), var(--tf-surface));
+  border: 1px solid var(--tf-border-strong);
+  color: var(--tf-text);
+  padding: 13px 16px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 20px;
+  box-shadow: 0 8px 18px -16px rgba(0, 0, 0, 0.8);
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.btn-toggle-more:hover {
+  border-color: var(--tf-primary-light);
+  background: var(--tf-primary-soft);
+  transform: translateY(-1px);
+}
+
+/* ============================== ระดับความเร่งด่วน ============================== */
+.field-error-text {
+  font-size: 13.5px;
+  color: #fca5a5;
+  font-weight: 600;
+  margin-top: -2px;
+}
+
+.urgent-detail-box {
+  margin-top: 10px;
+  background: rgba(248, 113, 113, 0.06);
+  border: 1.5px solid rgba(248, 113, 113, 0.35);
+  color: var(--tf-text);
+  padding: 14px 16px;
+  border-radius: 14px;
+  font-size: 15px;
+  width: 100%;
+  resize: none;
+}
+.urgent-detail-box:focus {
+  outline: none;
+  border-color: #f87171;
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.15);
+}
+.urgent-detail-box.invalid {
+  border-color: #f87171;
+}
+
+.priority-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  min-height: 72px;
+  padding: 12px 8px;
+  border: 2px solid var(--tf-border);
+  border-radius: 16px;
+  cursor: pointer;
+  font-size: 14.5px;
+  font-weight: 600;
+  background: var(--tf-surface-raised);
+  color: var(--tf-text);
+  transition: all 0.15s ease;
+}
+.priority-btn:hover {
+  border-color: var(--tf-primary-light);
+}
+
+.priority-btn-desc {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--tf-text-secondary);
+  line-height: 1.35;
+}
+
+.priority-btn input {
+  display: none;
+}
+
+.priority-btn.selected.low {
+  background: rgba(52, 211, 153, 0.14);
+  border-color: #34d399;
+  color: #6ee7b7;
+}
+.priority-btn.selected.high {
+  background: rgba(248, 113, 113, 0.14);
+  border-color: #f87171;
+  color: #fca5a5;
+}
+
+/* ============================== อัปโหลดรูปภาพ ============================== */
+.upload-zone {
+  border: 1px solid var(--tf-border-strong);
+  border-radius: 20px;
+  padding: 30px 20px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--tf-surface-raised);
+  transition: all 0.15s ease;
+}
+.upload-zone:hover {
+  border-color: var(--tf-primary-light);
+}
+
+.preview-item {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid var(--tf-border);
+}
+
+.btn-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  background: rgba(15, 20, 32, 0.8);
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* ขยาย tap area จริงให้ใกล้ 40px โดยไม่ทำให้ปุ่มดูใหญ่เกินไปบนรูปตัวอย่าง (ใช้ ::before โปร่งใสขยายขอบเขตคลิก) */
+.btn-remove::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+/* ============================== ปุ่มบันทึก ============================== */
+/* จุดเดียวในหน้านี้ที่ยังใช้ gradient ตั้งใจ - ปุ่มหลักที่ต้องเด่นกว่าทุกอย่าง ส่วนที่เหลือแบนราบตามปกติ */
+.btn-submit {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: linear-gradient(160deg, var(--tf-primary), var(--tf-primary-light));
+  color: white;
+  border: none;
+  padding: 18px;
+  border-radius: 16px;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 28px;
+  box-shadow: 0 10px 20px -8px rgba(76, 70, 224, 0.55);
+  transition: opacity 0.2s, transform 0.15s;
+}
+.btn-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.btn-submit:disabled {
+  background: var(--tf-text-faint);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* ============================== ค้นหา / ติดตามสถานะ ============================== */
+.filter-btn {
+  padding: 8px 16px;
+}
+.filter-btn:not(.filter-active):hover {
+  border-color: var(--tf-primary-light);
+}
+
+/* ============================== รายการตั๋ว ============================== */
+.id-badge {
+  font-family: 'Courier New', monospace;
+  font-weight: 700;
+  color: var(--tf-primary-light);
+  margin-right: 10px;
+}
+
+.priority-pill {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+.priority-pill.normal {
+  color: #6ee7b7;
+  background: rgba(52, 211, 153, 0.14);
+}
+.priority-pill.urgent {
+  color: #fca5a5;
+  background: rgba(248, 113, 113, 0.14);
+}
+
+/* การ์ด "แก้ไขปัญหาเสร็จแล้ว" - ใช้โทนเดียวกับการ์ดอื่นในหน้านี้ (surface เข้ม + ขอบ primary บางๆ)
+   แทนกล่องไล่สีเขียวสด/emoji ปาร์ตี้เดิมที่โดดออกจากธีมมืดโทนม่วง-น้ำเงินของทั้งเว็บ */
+.resolution-card {
+  background: var(--tf-surface-raised);
+  border: 1px solid var(--tf-border-strong);
+}
+.resolution-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 14px;
+  border-radius: 9999px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--tf-success, #34d399);
+  background: var(--tf-success-soft, rgba(52, 211, 153, 0.14));
+}
+
+.btn-confirm-resolution {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--tf-primary);
+  color: white;
+  border: none;
+  padding: 13px 32px;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 16px -6px rgba(76, 70, 224, 0.45);
+  transition: filter 0.15s, transform 0.15s;
+}
+.btn-confirm-resolution:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.btn-confirm-resolution:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ปุ่มรอง: แจ้งว่ายังไม่ถูกแก้ไข -> ลิงก์ไปกลุ่ม LINE ติดต่อแอดมิน (แสดงคู่กับ .btn-confirm-resolution) */
+.resolution-secondary-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.btn-contact-admin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 13px 32px;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  background: transparent;
+  border: 1.5px solid rgba(248, 113, 113, 0.55);
+  color: #f87171;
+  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+
+.btn-contact-admin:hover {
+  background: rgba(248, 113, 113, 0.12);
+  border-color: #f87171;
+  transform: translateY(-1px);
+}
+
+.resolution-secondary-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--tf-text-secondary);
+}
+
+/* status-chip อยู่ใน global styles.css แต่ override สีให้เข้ากับพื้นเข้มของหน้านี้ */
+.status-chip {
+  filter: saturate(1.1);
+}
+
+/* ============================== ฟิลด์เฉพาะตอนเลือก "เร่งด่วน": ระดับผลกระทบ ============================== */
+.impact-level-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  min-height: 64px;
+  padding: 12px 10px;
+  border: 2px solid var(--tf-border);
+  border-radius: 16px;
+  background: var(--tf-surface-raised);
+  color: var(--tf-text);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.impact-level-btn:hover {
+  border-color: var(--tf-primary-light);
+  transform: translateY(-1px);
+}
+
+.impact-level-btn.selected {
+  background: var(--tf-primary);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 8px 16px -8px rgba(76, 70, 224, 0.55);
+}
+
+.impact-level-btn.invalid-outline {
+  border-color: rgba(248, 113, 113, 0.6);
+}
+
+/* ============================== ปุ่ม bubble ลอย + แผงรายละเอียด: แอดมินกำลังทำงานอยู่ (แท็บ "แจ้งปัญหาใหม่") ============================== */
+.activity-feed-wrapper {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 40;
+}
+
+/* ปุ่มยุบ - ตั้งใจให้เล็ก/ไม่เด่นเกินไป ไม่รกหน้าฟอร์ม กดถึงจะเห็นรายละเอียด */
+.activity-feed-bubble {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px 9px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--tf-border-strong);
+  background: var(--tf-surface);
+  box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tf-text);
+  white-space: nowrap;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.activity-feed-bubble:hover {
+  transform: translateY(-2px);
+  border-color: var(--tf-primary-light);
+}
+
+/* ลูกศรชี้ทาง - ใช้เฉพาะ layout แถบเต็มความกว้างบนมือถือเท่านั้น (ดูคำอธิบายใน @media ด้านล่าง) */
+.activity-feed-chevron {
+  display: none;
+}
+
+.activity-feed-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #34d399;
+  box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65);
+  animation: activity-feed-pulse 1.8s infinite;
+}
+
+@keyframes activity-feed-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(52, 211, 153, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+  }
+}
+
+/* backdrop โปร่งบางๆ ตอนกางแผง - กดที่ไหนก็ได้นอกแผงเพื่อปิด */
+.activity-feed-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+}
+
+/* แผงรายละเอียด: รายชื่อแอดมิน + ตั๋วที่กำลังทำ ลอยอยู่เหนือปุ่ม */
+.activity-feed-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: 41;
+  width: min(320px, calc(100vw - 36px));
+  max-height: 340px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  border: 1px solid var(--tf-border-strong);
+  background: var(--tf-surface);
+  box-shadow: 0 20px 45px -12px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.activity-feed-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--tf-border);
+  font-size: 13px;
+  color: var(--tf-text);
+}
+
+.activity-feed-close {
+  border: none;
+  background: transparent;
+  color: var(--tf-text-faint);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px;
+  transition: color 0.15s ease;
+}
+.activity-feed-close:hover {
+  color: var(--tf-text);
+}
+
+.activity-feed-panel-list {
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.activity-feed-admin-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 10px;
+  border-radius: 12px;
+  background: var(--tf-surface-raised);
+}
+
+.activity-feed-admin-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--tf-text);
+}
+
+.activity-feed-admin-tickets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.activity-feed-ticket-chip {
+  font-size: 11px;
+  font-weight: 600;
+  font-family: 'Courier New', monospace;
+  color: var(--tf-primary-light);
+  background: var(--tf-primary-soft);
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+/* จอมือถือ: สถานะภาพรวมเป็น live capsule ชิดขวา ไม่แย่งลำดับจากช่องค้นหา/ข้อมูลตั๋ว */
+@media (max-width: 640px) {
+  .activity-feed-wrapper {
+    position: static;
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 2px 10px;
+  }
+
+  .activity-feed-bubble {
+    width: auto;
+    justify-content: center;
+    padding: 7px 11px;
+    border-radius: 999px;
+    background: rgba(22, 29, 44, 0.86);
+    box-shadow: none;
+    font-size: 11.5px;
+    color: var(--tf-text-secondary);
+  }
+
+  .activity-feed-bubble:hover {
+    transform: none;
+  }
+
+  .activity-feed-chevron {
+    display: none;
+  }
+
+  .activity-feed-dot {
+    width: 7px;
+    height: 7px;
+  }
+
+  .activity-feed-panel {
+    z-index: 80;
+  }
+
+  .activity-feed-backdrop {
+    z-index: 79;
+    background: rgba(0, 0, 0, 0.5);
+  }
+
+  .activity-feed-panel {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: auto;
+    top: 50%;
+    transform: translateY(-50%);
+    width: auto;
+    max-height: min(420px, 70vh);
+  }
+}
+
+/* ==========================================================================
+   Chat Head แบบลอยอิสระ (FAB + หน้าต่างแชทลอย) - ไม่ผูกอยู่กับการ์ดตั๋วในหน้าอีกต่อไป
+   ========================================================================== */
+
+/* กันเนื้อหาท้ายหน้าโดนปุ่ม FAB ลอยบัง (fixed จะลอยทับเนื้อหาตอน scroll เสมอ) - ใส่เฉพาะตอนมี FAB โชว์จริง */
+.chat-fab-spacing {
+  padding-bottom: 140px;
+}
+
+.chat-fab {
+  position: fixed;
+  right: 20px;
+  /* ยกสูงขึ้นมากจากขอบล่างจอ กันไม่ให้ทับการ์ดตั๋ว/banner สถานะที่มักอยู่ใกล้ขอบล่างพอดี
+     และเผื่อพื้นที่ปลอดภัยสำหรับมือถือที่มี gesture bar/bottom nav ของระบบด้วย */
+  bottom: 84px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  font-size: 26px;
+  color: white;
+  background: var(--tf-primary);
+  box-shadow: 0 10px 20px -8px rgba(76, 70, 224, 0.5);
+  transition: transform 0.15s;
+}
+
+.chat-fab:hover {
+  transform: translateY(-2px) scale(1.03);
+}
+
+.chat-fab-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: flex;
+  height: 20px;
+  min-width: 20px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: white;
+  background: #ef4444;
+  border: 2px solid var(--tf-bg);
+}
+
+.chat-float-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 20px;
+  background: rgba(15, 20, 32, 0.35);
+}
+
+.chat-float-window {
+  display: flex;
+  width: 100%;
+  max-width: 360px;
+  height: min(520px, 75vh);
+  flex-direction: column;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--tf-surface);
+  border: 1px solid var(--tf-border);
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.45);
+}
+
+.chat-float-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px;
+  background: var(--tf-primary);
+  color: white;
+  flex-shrink: 0;
+}
+
+.chat-float-title {
+  font-size: 14px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-float-close {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  color: white;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.chat-float-close:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.chat-closed-hint {
+  padding: 8px 16px 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--tf-text-secondary);
+}
+
+.chat-float-messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding: 14px;
+}
+
+.chat-empty-hint {
+  padding: 16px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--tf-text-secondary);
+}
+
+.chat-bubble {
+  max-width: 82%;
+  border-radius: 18px;
+  padding: 9px 13px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.chat-bubble-mine {
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+  color: white;
+  background: var(--tf-primary);
+}
+
+.chat-bubble-theirs {
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+  background: var(--tf-surface-raised);
+  border: 1px solid var(--tf-border);
+  color: var(--tf-text);
+}
+
+.chat-message-sender { display:block; margin-bottom:3px; font-size:10px; font-weight:700; opacity:.7; }
+.user-notification-tabs { display: flex; gap: 8px; padding: 8px 12px 0; border-bottom: 1px solid var(--tf-border); }
+.user-notification-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--tf-text-secondary); padding: 9px 8px; font-size: 12px; cursor: pointer; }
+.user-notification-tabs button.active { border-bottom-color: var(--tf-primary); color: var(--tf-primary-light); font-weight: 700; }
+.user-notification-tabs b { min-width: 18px; margin: 0; border-radius: 10px; background: #ef6262; color: #fff; padding: 2px 5px; font-size: 10px; line-height: 1.1; }
+.chat-bubble-text {
+  white-space: pre-line;
+}
+
+.chat-bubble-time {
+  display: block;
+  margin-top: 4px;
+  font-size: 10.5px;
+  opacity: 0.75;
+}
+
+.chat-float-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--tf-border);
+  flex-shrink: 0;
+}
+
+.chat-float-input {
+  flex: 1;
+  border-radius: 999px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  background: var(--tf-surface-raised);
+  border: 1px solid var(--tf-border);
+  color: var(--tf-text);
+}
+
+.chat-float-input:focus {
+  outline: none;
+  border-color: var(--tf-primary-light);
+}
+
+.chat-float-send {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  font-size: 16px;
+  color: white;
+  cursor: pointer;
+  background: var(--tf-primary);
+}
+
+.chat-float-send:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .chat-float-overlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .chat-float-window {
+    max-width: 100%;
+    height: 82vh;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .chat-fab {
+    display: none;
+  }
+
+  .chat-fab-spacing {
+    padding-bottom: 60px;
+  }
+}
+
+/* Mobile conversation sheet: แยกหัวห้อง ข้อความ และ composer ชัดเจน พร้อมพื้นที่คีย์บอร์ด/safe area */
+.chat-sheet-handle {
+  display: none;
+}
+.chat-float-heading {
+  min-width: 0;
+}
+.chat-float-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.75);
+}
+.chat-float-subtitle i {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: #34d399;
+}
+
+.chat-ticket-picker { position: relative; width: 100%; max-width: 300px; margin-top: 6px; }
+.chat-ticket-picker-button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid rgba(255,255,255,.24); border-radius: 9px; background: rgba(0,0,0,.14); color: #fff; padding: 8px 10px; font-size: 11px; cursor: pointer; }
+.chat-ticket-picker-button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-ticket-menu { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); max-height: 230px; overflow-y: auto; padding: 6px; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; background: #202654; box-shadow: 0 14px 30px rgba(0,0,0,.3); }
+.chat-ticket-menu-label { padding: 6px 8px 8px; color: rgba(255,255,255,.58); font-size: 10px; font-weight: 700; }
+.chat-ticket-option { display: block; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: #fff; text-align: left; cursor: pointer; }
+.chat-ticket-option:hover,.chat-ticket-option.selected { background: rgba(255,255,255,.14); }
+.chat-ticket-option strong { display: block; font-size: 11px; }
+.chat-ticket-option span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; color: rgba(255,255,255,.68); font-size: 10px; }
+.chat-float-ticket { display: block; margin-top: 4px; color: rgba(255,255,255,.72); font-size: 11px; }
+.chat-bubble-text {
+  overflow-wrap: anywhere;
+}
+.chat-float-input {
+  min-height: 42px;
+  max-height: 96px;
+  line-height: 1.45;
+  resize: none;
+}
+
+.subject-summary {
+  min-height: 76px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 600px) {
+  .ticket-page-header { display: grid !important; grid-template-columns: 1fr; gap: 12px !important; align-items: center !important; margin-bottom: 16px !important; }
+  .ticket-page-brand { gap: 10px !important; }
+  .ticket-page-brand > div:first-child { width: 44px !important; height: 44px !important; border-radius: 14px !important; }
+  .ticket-page-brand h1 { font-size: 20px !important; line-height: 1.1; }
+  .ticket-page-subtitle { display: none; }
+  .ticket-user-actions { width: 100%; display: grid !important; grid-template-columns: 48px 1fr 1fr; gap: 8px !important; align-items: stretch; }
+  .ticket-user-actions > .relative > button { width: 48px !important; height: 42px !important; border-radius: 12px !important; }
+  .ticket-user-actions > button { width: 100%; min-width: 0 !important; min-height: 42px !important; height: 42px; border-radius: 12px !important; padding: 8px 9px !important; font-size: 12px !important; }
+  .ticket-user-actions > button span { justify-content: center; }
+}
+
+@media (max-width: 480px) {
+  .chat-float-overlay {
+    height: 100dvh;
+    background: rgba(6, 9, 16, 0.68);
+    backdrop-filter: blur(3px);
+  }
+  .chat-float-window {
+    height: 88vh;
+    height: 88dvh;
+    max-height: 760px;
+    border-width: 1px 0 0;
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -20px 55px rgba(0, 0, 0, 0.5);
+  }
+  .chat-sheet-handle {
+    display: block;
+    width: 38px;
+    height: 4px;
+    margin: 9px auto 2px;
+    border-radius: 999px;
+    background: var(--tf-border-strong);
+  }
+  .chat-float-header {
+    padding: 10px 16px 13px;
+    background: var(--tf-surface);
+    border-bottom: 1px solid var(--tf-border);
+    color: var(--tf-text);
+  }
+  .chat-float-title {
+    font-size: 15px;
+  }
+  .chat-float-subtitle {
+    color: var(--tf-text-secondary);
+  }
+  .chat-float-close {
+    width: 40px;
+    height: 40px;
+    color: var(--tf-text-secondary);
+    background: var(--tf-surface-raised);
+  }
+  .chat-float-messages {
+    gap: 10px;
+    padding: 16px 14px 20px;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .chat-bubble {
+    max-width: 86%;
+    padding: 10px 13px;
+    font-size: 14px;
+  }
+  .chat-float-input-row {
+    align-items: flex-end;
+    padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+    background: var(--tf-surface);
+  }
+  .chat-float-input {
+    border-radius: 18px;
+    padding: 11px 13px;
+    font-size: 16px;
+  }
+  .chat-float-send {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.symptom-chip:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  transform: none;
+}
+.tracking-symptoms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 14px;
+}
+
+.tracking-symptom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(129, 140, 248, .28);
+  border-radius: 10px;
+  padding: 6px 9px;
+  color: var(--tf-text-secondary);
+  background: rgba(99, 102, 241, .08);
+  font-size: 12px;
+}
+
+.tracking-symptom-index {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border-radius: 6px;
+  color: white;
+  background: var(--tf-primary);
+  font-size: 10px;
+  font-weight: 800;
+}
+.deadline-date-input {
+  color-scheme: dark;
+  min-height: 58px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.deadline-date-input::-webkit-calendar-picker-indicator {
+  opacity: 0.85;
+  cursor: pointer;
+  filter: invert(76%) sepia(72%) saturate(800%) hue-rotate(205deg);
+}
+.ticket-brand-logo { width: 34px; height: 34px; object-fit: contain; border-radius: 10px; }

@@ -1,0 +1,780 @@
+<div class="flex flex-col gap-[22px]">
+  <header class="page-header">
+    <h1 class="page-header-title">แดชบอร์ด</h1>
+    <p class="page-header-subtitle">ภาพรวมตั๋วงานและภาระงานของทีมแบบเรียลไทม์</p>
+  </header>
+
+  <!-- แถบสถิติแบบย่อ - เดิมเป็นการ์ดใหญ่ 5 ใบกินพื้นที่แนวตั้งเยอะ ดันตารางตั๋วงาน (ซึ่งเป็นจุดสำคัญจริงๆ)
+       ลงไปไกล เปลี่ยนเป็นแถบชิปแนวนอนบรรทัดเดียว กดได้เหมือนเดิมทุกอย่าง (เปิดป็อปอัพดูรายชื่อตั๋ว) -->
+  <section class="stat-strip">
+    <button
+      type="button"
+      class="stat-chip"
+      style="--metric-accent: var(--status-open-text)"
+      (click)="openMetricModal('open')"
+      title="กดเพื่อดูรายชื่อตั๋วกลุ่มนี้"
+    >
+      <span class="stat-chip-icon"><app-icon name="inbox" [size]="16" /></span>
+      <span class="stat-chip-value">{{ isLoadingSummary() ? '…' : (summary()?.open ?? 0) }}</span>
+      <span class="stat-chip-label">งานใหม่</span>
+    </button>
+    <button
+      type="button"
+      class="stat-chip"
+      style="--metric-accent: var(--status-in-progress-text)"
+      (click)="openMetricModal('in_progress')"
+      title="กดเพื่อดูรายชื่อตั๋วกลุ่มนี้"
+    >
+      <span class="stat-chip-icon"><app-icon name="zap" [size]="16" /></span>
+      <span class="stat-chip-value">{{
+        isLoadingSummary() ? '…' : (summary()?.in_progress ?? 0)
+      }}</span>
+      <span class="stat-chip-label">กำลังเร่งแก้ไข</span>
+    </button>
+    <button
+      type="button"
+      class="stat-chip"
+      style="--metric-accent: var(--status-waiting-text)"
+      (click)="openMetricModal('waitingForwarded')"
+      title="กดเพื่อดูรายชื่อตั๋วกลุ่มนี้"
+    >
+      <span class="stat-chip-icon"><app-icon name="clock" [size]="16" /></span>
+      <span class="stat-chip-value">{{
+        isLoadingSummary() ? '…' : (summary()?.waiting ?? 0) + (summary()?.forwarded ?? 0)
+      }}</span>
+      <span class="stat-chip-label">รอแก้ไข/ส่งต่อ</span>
+    </button>
+    <button
+      type="button"
+      class="stat-chip"
+      style="--metric-accent: var(--status-closed-text)"
+      (click)="openMetricModal('closed')"
+      title="กดเพื่อดูรายชื่อตั๋วกลุ่มนี้"
+    >
+      <span class="stat-chip-icon"><app-icon name="check-circle" [size]="16" /></span>
+      <span class="stat-chip-value">{{ isLoadingSummary() ? '…' : (summary()?.closed ?? 0) }}</span>
+      <span class="stat-chip-label">ปิดเคสแล้ว</span>
+    </button>
+    <button
+      type="button"
+      class="stat-chip stat-chip-sla"
+      style="--metric-accent: var(--color-danger)"
+      [class.sla-alert]="(summary()?.sla_breached ?? 0) > 0"
+      (click)="openMetricModal('sla_breached')"
+      title="กดเพื่อดูรายชื่อตั๋วกลุ่มนี้"
+    >
+      <span class="stat-chip-icon" [class.sla-icon-pulse]="(summary()?.sla_breached ?? 0) > 0"
+        ><app-icon name="flag" [size]="16" /></span
+      >
+      <span class="stat-chip-value">{{
+        isLoadingSummary() ? '…' : (summary()?.sla_breached ?? 0)
+      }}</span>
+      <span class="stat-chip-label">เกิน SLA</span>
+    </button>
+  </section>
+
+  <!-- สรุปจำนวนตั๋วแยกตามกลุ่ม - ยุบเป็นแถบเดียวโดย default (isWorkloadExpanded = false) กดเพื่อขยายดูรายละเอียด
+       เดิมเป็นการ์ดเต็มความสูงเสมอ ทำให้ตารางตั๋วงาน (จุดสำคัญที่สุดของหน้านี้) ต้องเลื่อนลงไปดูไกลมาก -->
+  <div class="workspace-card shadow-sm workload-card">
+    <button
+      type="button"
+      class="workload-toggle"
+      (click)="isWorkloadExpanded.set(!isWorkloadExpanded())"
+    >
+      <span class="flex items-center gap-2">
+        <h4 class="flex items-center gap-2 text-[15px] font-bold" style="color: var(--color-text)"><app-icon name="bar-chart" [size]="15" /> ภาระงาน</h4>
+        <span class="workload-toggle-hint">{{ workloadSummaryHint }}</span>
+      </span>
+      <span class="workload-toggle-arrow" [class.expanded]="isWorkloadExpanded()">▾</span>
+    </button>
+
+    @if (isWorkloadExpanded()) {
+      <div class="mt-[14px] mb-[6px] flex flex-wrap items-center justify-between gap-2.5">
+        <p class="text-[12.5px]" style="color: var(--color-text-faint)">
+          เรียงจากคนที่มีงานค้างมากสุดก่อน (ไม่นับตั๋วที่ปิดแล้ว) กดแถวเพื่อกรองตารางด้านล่าง
+        </p>
+        <div class="flex gap-2">
+          @if (isSuperAdmin) {
+            <button
+              type="button"
+              class="group-by-tab"
+              [class.active]="groupByType() === 'department'"
+              (click)="switchGroupByType('department')"
+            >
+              แยกตามแผนก
+            </button>
+          }
+          <button
+            type="button"
+            class="group-by-tab"
+            [class.active]="groupByType() === 'assignee'"
+            (click)="switchGroupByType('assignee')"
+          >
+            แยกตามผู้รับผิดชอบ
+          </button>
+        </div>
+      </div>
+
+      @if (isLoadingGroupBy()) {
+        <div class="flex items-center justify-center gap-2 p-6 text-center text-sm" style="color: var(--color-text-secondary)">
+          <app-icon name="loader" [size]="16" class="icon-spin" /> กำลังโหลดข้อมูล...
+        </div>
+      } @else if (groupByType() === 'department') {
+        @if (departmentGroups().length === 0) {
+          <div class="flex items-center justify-center gap-2 p-6 text-center text-sm" style="color: var(--color-text-secondary)">
+            <app-icon name="inbox" [size]="16" /> ยังไม่มีข้อมูลตั๋วงาน
+          </div>
+        } @else {
+          <div class="flex flex-col gap-2.5">
+            @for (row of departmentGroups(); track row.department_id) {
+              <button
+                type="button"
+                class="group-by-row"
+                [class.selected]="isDepartmentFilterActive(row.department_id)"
+                (click)="filterByDepartment(row.department_id)"
+                title="กดเพื่อกรองตารางด้านล่างเฉพาะแผนกนี้ (กดซ้ำเพื่อยกเลิก)"
+              >
+                <span class="group-by-icon-badge"><app-icon name="building" [size]="16" /></span>
+                <div class="min-w-0 flex-1">
+                  <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm font-semibold" style="color: var(--color-text)">{{
+                      row.department_name_th
+                    }}</span>
+                    <span class="flex items-baseline gap-1.5">
+                      <span class="group-by-active-count">{{ row.active_count }} ค้าง</span>
+                      <span class="text-[12px]" style="color: var(--color-text-faint)"
+                        >({{ row.total_count }} สะสม)</span
+                      >
+                    </span>
+                  </div>
+                  <div
+                    class="h-2 overflow-hidden rounded-full"
+                    style="background: var(--color-surface-muted)"
+                  >
+                    <div
+                      class="h-full rounded-full transition-[width] duration-300"
+                      style="background: var(--gradient-brand)"
+                      [style.width.%]="barWidthPercent(row.active_count)"
+                    ></div>
+                  </div>
+                  @if (row.active_count > 0) {
+                    <div class="mt-2 flex flex-wrap gap-1.5">
+                      @if (row.open_count > 0) {
+                        <span class="status-breakdown-chip chip-open inline-flex items-center gap-1"><app-icon name="inbox" [size]="10" /> {{ row.open_count }} ใหม่</span>
+                      }
+                      @if (row.in_progress_count > 0) {
+                        <span class="status-breakdown-chip chip-in-progress inline-flex items-center gap-1"><app-icon name="zap" [size]="10" /> {{ row.in_progress_count }} กำลังทำ</span>
+                      }
+                      @if (row.waiting_count > 0) {
+                        <span class="status-breakdown-chip chip-waiting inline-flex items-center gap-1"><app-icon name="clock" [size]="10" /> {{ row.waiting_count }} รอ/ส่งต่อ</span>
+                      }
+                      @if (row.pending_confirmation_count > 0) {
+                        <span class="status-breakdown-chip chip-pending inline-flex items-center gap-1"><app-icon name="mail" [size]="10" /> {{ row.pending_confirmation_count }} รอยืนยัน</span>
+                      }
+                    </div>
+                  }
+                </div>
+                @if (isDepartmentFilterActive(row.department_id)) {
+                  <span class="group-by-filter-badge inline-flex items-center gap-1"><app-icon name="check" [size]="10" /> กรองอยู่</span>
+                }
+              </button>
+            }
+          </div>
+        }
+      } @else {
+        @if (assigneeGroups().length === 0) {
+          <div class="flex items-center justify-center gap-2 p-6 text-center text-sm" style="color: var(--color-text-secondary)">
+            <app-icon name="inbox" [size]="16" /> ยังไม่มีข้อมูลตั๋วงาน
+          </div>
+        } @else {
+          <div class="flex flex-col gap-2.5">
+            @for (row of assigneeGroups(); track row.assignee_id) {
+              <button
+                type="button"
+                class="group-by-row"
+                [class.selected]="isAssigneeFilterActive(row.assignee_id)"
+                (click)="filterByAssignee(row.assignee_id)"
+                title="กดเพื่อกรองตารางด้านล่างเฉพาะคนนี้ (กดซ้ำเพื่อยกเลิก)"
+              >
+                <span
+                  class="group-by-icon-badge"
+                  [class.group-by-icon-badge-muted]="row.assignee_id === null"
+                >
+                  <app-icon [name]="row.assignee_id === null ? 'help-circle' : 'user'" [size]="16" />
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <span
+                      class="text-sm font-semibold"
+                      [style.color]="
+                        row.assignee_id === null ? 'var(--color-text-faint)' : 'var(--color-text)'
+                      "
+                      [style.font-style]="row.assignee_id === null ? 'italic' : 'normal'"
+                    >
+                      {{ row.assignee_name }}
+                    </span>
+                    <span class="flex items-baseline gap-1.5">
+                      <span class="group-by-active-count">{{ row.active_count }} ค้าง</span>
+                      <span class="text-[12px]" style="color: var(--color-text-faint)"
+                        >({{ row.total_count }} สะสม)</span
+                      >
+                    </span>
+                  </div>
+                  <div
+                    class="h-2 overflow-hidden rounded-full"
+                    style="background: var(--color-surface-muted)"
+                  >
+                    <div
+                      class="h-full rounded-full transition-[width] duration-300"
+                      [style.background]="
+                        row.assignee_id === null
+                          ? 'var(--color-text-faint)'
+                          : 'var(--gradient-brand)'
+                      "
+                      [style.width.%]="barWidthPercent(row.active_count)"
+                    ></div>
+                  </div>
+                  @if (row.active_count > 0) {
+                    <div class="mt-2 flex flex-wrap gap-1.5">
+                      @if (row.open_count > 0) {
+                        <span class="status-breakdown-chip chip-open inline-flex items-center gap-1"><app-icon name="inbox" [size]="10" /> {{ row.open_count }} ใหม่</span>
+                      }
+                      @if (row.in_progress_count > 0) {
+                        <span class="status-breakdown-chip chip-in-progress inline-flex items-center gap-1"><app-icon name="zap" [size]="10" /> {{ row.in_progress_count }} กำลังทำ</span>
+                      }
+                      @if (row.waiting_count > 0) {
+                        <span class="status-breakdown-chip chip-waiting inline-flex items-center gap-1"><app-icon name="clock" [size]="10" /> {{ row.waiting_count }} รอ/ส่งต่อ</span>
+                      }
+                      @if (row.pending_confirmation_count > 0) {
+                        <span class="status-breakdown-chip chip-pending inline-flex items-center gap-1"><app-icon name="mail" [size]="10" /> {{ row.pending_confirmation_count }} รอยืนยัน</span>
+                      }
+                    </div>
+                  }
+                </div>
+                @if (isAssigneeFilterActive(row.assignee_id)) {
+                  <span class="group-by-filter-badge inline-flex items-center gap-1"><app-icon name="check" [size]="10" /> กรองอยู่</span>
+                }
+              </button>
+            }
+          </div>
+        }
+      }
+    }
+  </div>
+
+  <div class="workspace-card shadow-sm">
+    <div class="mb-[18px] flex flex-wrap items-center justify-between gap-2.5">
+      <h4 class="flex items-center gap-2 text-[17px] font-bold" style="color: var(--color-text)"><app-icon name="bookmark" [size]="16" /> รายการทิคเก็ต</h4>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button class="btn-export-csv" type="button" (click)="exportCsv()" title="ดาวน์โหลดรายการตามตัวกรองปัจจุบันเป็นไฟล์ CSV (เปิดใน Excel ได้)"><app-icon name="download" [size]="14" /> Export CSV</button>
+        <button class="btn-create-ticket-top" (click)="openCreateModal()"><app-icon name="plus" [size]="14" /> สร้างคำร้องใหม่</button>
+      </div>
+    </div>
+
+    <div class="filter-panel mb-5">
+      <div class="flex gap-2.5 [@media(max-width:640px)]:flex-col">
+        <div class="search-input-wrap">
+          <span class="search-icon flex items-center"><app-icon name="search" [size]="14" /></span>
+          <input
+            type="text"
+              placeholder="ค้นหาเลขตั๋ว, ชื่อผู้แจ้ง, หัวข้อรายการ..."
+            [(ngModel)]="keyword"
+            (ngModelChange)="onKeywordChange()"
+          />
+        </div>
+      </div>
+
+      <div class="filter-fields-grid">
+        <label class="filter-field">
+          <span>สถานะ</span>
+          <select [(ngModel)]="statusFilter" (ngModelChange)="onFilterChange()">
+            <option value="">ทั้งหมด</option>
+            <option value="open">{{ statusLabels.open }}</option>
+            <option value="in_progress">{{ statusLabels.in_progress }}</option>
+            <option value="waiting">{{ statusLabels.waiting }}</option>
+            <option value="forwarded">{{ statusLabels.forwarded }}</option>
+            <option value="pending_confirmation">{{ statusLabels.pending_confirmation }}</option>
+            <option value="closed">{{ statusLabels.closed }}</option>
+          </select>
+        </label>
+
+        @if (isSuperAdmin) {
+          <label class="filter-field">
+            <span>แผนก</span>
+            <select [(ngModel)]="departmentFilter" (ngModelChange)="onFilterChange()">
+              <option value="">ทุกแผนก</option>
+              <option *ngFor="let dept of departments()" [value]="dept.department_id">
+                {{ dept.department_name_th }}
+              </option>
+            </select>
+          </label>
+        }
+
+      </div>
+
+      @if (hasActiveFilters()) {
+        <div class="filter-active-bar">
+          <span class="filter-active-count flex items-center gap-1.5"><app-icon name="search" [size]="12" /> กำลังกรองอยู่ {{ activeFilterCount() }} เงื่อนไข</span>
+          <button type="button" class="btn-clear-filters" (click)="clearFilters()">
+            ✕ ล้างตัวกรองทั้งหมด
+          </button>
+        </div>
+      }
+    </div>
+
+    <!-- ตาราง: แสดงเฉพาะจอกว้าง >640px (ซ่อนบนมือถือด้วย CSS) -->
+    <div class="table-scroll hidden [@media(min-width:641px)]:block">
+      <table class="modern-table">
+        <thead>
+          <tr>
+            <th>ตั๋วงาน</th>
+            <th>ปัญหา</th>
+            <th class="th-sortable" (click)="toggleSort('priority')">
+              ความเร่งด่วน
+              <span class="sort-arrow" *ngIf="sortColumn() === 'priority'">{{
+                sortDirection() === 'desc' ? '↓' : '↑'
+              }}</span>
+            </th>
+            <th class="th-sortable" (click)="toggleSort('status')">
+              สถานะ
+              <span class="sort-arrow" *ngIf="sortColumn() === 'status'">{{
+                sortDirection() === 'desc' ? '↓' : '↑'
+              }}</span>
+            </th>
+            <th>ผู้แจ้ง</th>
+            <th class="th-sortable" (click)="toggleSort('created_at')">
+              วันที่สร้าง
+              <span class="sort-arrow" *ngIf="sortColumn() === 'created_at'">{{
+                sortDirection() === 'desc' ? '↓' : '↑'
+              }}</span>
+            </th>
+            <th class="text-right">จัดการ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let ticket of displayedTickets(); trackBy: trackByTicketId"
+            class="ticket-row"
+            (click)="openDetail(ticket.ticket_id)"
+          >
+            <td>
+              <span class="id-cell">{{ ticket.ticket_no }}</span>
+              <small class="cell-sub">{{ ticket.created_at | date: 'd MMM, HH:mm' }}</small>
+            </td>
+            <td>
+              <span class="problem-title" [title]="ticket.subject">{{ displaySubject(ticket) }}</span>
+              <span class="symptom-preview" *ngIf="ticket.selected_symptoms?.length">
+                <span class="symptom-mini" *ngFor="let symptom of symptomPreview(ticket)">{{ symptom }}</span>
+                <span class="symptom-more" *ngIf="symptomOverflow(ticket) > 0">+{{ symptomOverflow(ticket) }}</span>
+              </span>
+              <small class="cell-sub">{{ ticket.department.department_name_th }}</small>
+            </td>
+            <td>
+              <span class="priority-pill" [ngClass]="ticket.priority">{{
+                priorityLabels[ticket.priority]
+              }}</span>
+            </td>
+            <td>
+              <span class="status-chip" [ngClass]="'status-' + ticket.status">{{
+                statusLabels[ticket.status]
+              }}</span>
+              <span class="sla-flag inline-flex items-center" *ngIf="ticket.sla_breached" title="เกินกำหนด SLA แล้ว"><app-icon name="flag" [size]="13" /></span>
+            </td>
+            <td>{{ ticket.full_name }}</td>
+            <td>{{ ticket.created_at | date: 'd MMM yyyy, HH:mm' }}</td>
+            <td class="text-right">
+              <span class="row-arrow">→</span>
+            </td>
+          </tr>
+          <tr *ngIf="!isLoadingTickets() && tickets().length === 0">
+            <td colspan="7" class="empty-row">
+              <span class="flex flex-col items-center gap-2">
+                <app-icon name="inbox" [size]="20" />
+                ไม่พบตั๋วงานที่ตรงกับตัวกรองนี้
+                @if (hasActiveFilters()) {
+                  <button type="button" class="btn-clear-filters-inline" (click)="clearFilters()">
+                    ล้างตัวกรองทั้งหมด
+                  </button>
+                }
+              </span>
+            </td>
+          </tr>
+          <tr *ngIf="isLoadingTickets()">
+            <td colspan="7" class="empty-row"><span class="flex items-center justify-center gap-2"><app-icon name="loader" [size]="16" class="icon-spin" /> กำลังโหลดข้อมูล...</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- การ์ด: แสดงเฉพาะมือถือ ≤640px แทนตารางที่ต้องเลื่อนแนวนอน ให้เห็นข้อมูลครบไม่ต้อง scroll ซ้าย-ขวา -->
+    <div class="flex flex-col gap-2.5 [@media(min-width:641px)]:hidden">
+      <div class="mobile-sort-bar mb-1">
+        <button
+          type="button"
+          class="mobile-sort-btn"
+          [class.active]="sortColumn() === 'priority'"
+          (click)="toggleSort('priority')"
+        >
+          <app-icon name="dot" [size]="9" style="color: #f87171" /> ความเร่งด่วน
+          <span *ngIf="sortColumn() === 'priority'">{{
+            sortDirection() === 'desc' ? '↓' : '↑'
+          }}</span>
+        </button>
+        <button
+          type="button"
+          class="mobile-sort-btn"
+          [class.active]="sortColumn() === 'status'"
+          (click)="toggleSort('status')"
+        >
+          <app-icon name="tag" [size]="12" /> สถานะ
+          <span *ngIf="sortColumn() === 'status'">{{
+            sortDirection() === 'desc' ? '↓' : '↑'
+          }}</span>
+        </button>
+        <button
+          type="button"
+          class="mobile-sort-btn"
+          [class.active]="sortColumn() === 'created_at'"
+          (click)="toggleSort('created_at')"
+        >
+          <app-icon name="calendar" [size]="12" /> วันที่สร้าง
+          <span *ngIf="sortColumn() === 'created_at'">{{
+            sortDirection() === 'desc' ? '↓' : '↑'
+          }}</span>
+        </button>
+      </div>
+      <button
+        type="button"
+        *ngFor="let ticket of displayedTickets(); trackBy: trackByTicketId"
+        class="ticket-mobile-card"
+        (click)="openDetail(ticket.ticket_id)"
+      >
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <span class="id-cell">{{ ticket.ticket_no }}</span>
+          <span class="row-arrow">→</span>
+        </div>
+        <p class="problem-title mb-1" [title]="ticket.subject">{{ displaySubject(ticket) }}</p>
+        <div class="symptom-preview mb-2" *ngIf="ticket.selected_symptoms?.length">
+          <span class="symptom-mini" *ngFor="let symptom of symptomPreview(ticket)">{{ symptom }}</span>
+          <span class="symptom-more" *ngIf="symptomOverflow(ticket) > 0">+{{ symptomOverflow(ticket) }}</span>
+        </div>
+        <p class="cell-sub mb-2.5">{{ ticket.department.department_name_th }}</p>
+        <div class="mb-2.5 flex flex-wrap items-center gap-2">
+          <span class="priority-pill" [ngClass]="ticket.priority">{{
+            priorityLabels[ticket.priority]
+          }}</span>
+          <span class="status-chip" [ngClass]="'status-' + ticket.status">{{
+            statusLabels[ticket.status]
+          }}</span>
+          <span class="sla-flag inline-flex items-center" *ngIf="ticket.sla_breached" title="เกินกำหนด SLA แล้ว"><app-icon name="flag" [size]="13" /></span>
+        </div>
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 text-xs"
+          style="color: var(--color-text-faint)"
+        >
+          <span class="flex items-center gap-1"><app-icon name="user" [size]="12" /> {{ ticket.full_name }}</span>
+          <span>{{ ticket.created_at | date: 'd MMM yyyy, HH:mm' }}</span>
+        </div>
+      </button>
+
+      <div *ngIf="!isLoadingTickets() && tickets().length === 0" class="empty-row flex flex-col items-center gap-2">
+        <app-icon name="inbox" [size]="20" />
+        ไม่พบตั๋วงานที่ตรงกับตัวกรองนี้
+        @if (hasActiveFilters()) {
+          <button type="button" class="btn-clear-filters-inline" (click)="clearFilters()">
+            ล้างตัวกรองทั้งหมด
+          </button>
+        }
+      </div>
+      <div *ngIf="isLoadingTickets()" class="empty-row flex items-center justify-center gap-2"><app-icon name="loader" [size]="16" class="icon-spin" /> กำลังโหลดข้อมูล...</div>
+    </div>
+
+    <div class="pagination-bar" *ngIf="!isLoadingTickets() && tickets().length > 0">
+      <label class="page-size-field">
+        <span>แสดง</span>
+        <select [ngModel]="page_size()" (ngModelChange)="onPageSizeChange($event)">
+          <option *ngFor="let size of pageSizeOptions" [value]="size">{{ size }}</option>
+        </select>
+        <span>ตั๋วต่อหน้า</span>
+      </label>
+
+      <div class="page-nav">
+        <button
+          type="button"
+          class="page-nav-btn"
+          [disabled]="currentPage() === 1"
+          (click)="goToPage(currentPage() - 1)"
+        >
+          ‹ ก่อนหน้า
+        </button>
+        <span class="page-indicator">หน้า {{ currentPage() }} / {{ totalPages() }}</span>
+        <button
+          type="button"
+          class="page-nav-btn"
+          [disabled]="currentPage() === totalPages()"
+          (click)="goToPage(currentPage() + 1)"
+        >
+          ถัดไป ›
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ฟอร์มแจ้งปัญหาใหม่ (แอดมินสร้างแทน เช่น รับแจ้งทางโทรศัพท์) -->
+@if (isCreateModalOpen()) {
+  <div class="modal-overlay">
+    <div class="modal-window modal-window-wide">
+      <button class="modal-close-x" (click)="closeModals()">✕</button>
+      <h3 class="modal-title flex items-center gap-2"><app-icon name="ticket" [size]="18" /> สร้างตั๋วงานใหม่ (แทนพนักงาน)</h3>
+      <div class="modal-body">
+        <form [formGroup]="createForm" (ngSubmit)="submitCreate()" class="modal-form">
+          <div class="modal-section">
+            <h5 class="modal-section-title"><span class="step-num">1</span> ข้อมูลผู้แจ้ง</h5>
+            <div class="modal-form-grid">
+              <div class="field-group full">
+                <label>ชื่อ-นามสกุลผู้แจ้ง *</label>
+                <input type="text" formControlName="full_name" placeholder="ชื่อผู้แจ้งปัญหา" />
+              </div>
+
+              <div class="field-group">
+                <label>ช่องทางติดต่อกลับ *</label>
+                <input type="text" formControlName="contact" placeholder="เบอร์โทร หรือ LineID" />
+              </div>
+
+              <div class="field-group">
+                <label>สถานที่เกิดปัญหา <span class="optional-tag">(ไม่บังคับ)</span></label>
+                <input type="text" formControlName="location" placeholder="เช่น โต๊ะทำงานชั้น 3" />
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-section">
+            <h5 class="modal-section-title"><span class="step-num">2</span> รายละเอียดปัญหา</h5>
+            <div class="modal-form-grid">
+              <div class="field-group full">
+                <label>แผนกที่รับผิดชอบ *</label>
+                <select formControlName="department_id">
+                  <option value="" disabled>-- เลือกแผนก --</option>
+                  <option *ngFor="let dept of departments()" [value]="dept.department_id">
+                    {{ dept.department_name_th }}
+                  </option>
+                </select>
+              </div>
+
+              <div class="field-group full">
+                <label>หัวข้อรายการ *</label>
+                <input type="text" formControlName="subject" placeholder="สรุปรายการสั้น ๆ" />
+              </div>
+
+              <div class="field-group full">
+                <label>รายละเอียดเพิ่มเติม <span class="optional-tag">(ไม่บังคับ)</span></label>
+                <textarea
+                  rows="3"
+                  formControlName="description"
+                  placeholder="รายละเอียดเพิ่มเติม"
+                ></textarea>
+              </div>
+
+              <div class="field-group full">
+                <label>แนบรูปภาพประกอบ <span class="optional-tag">(ไม่บังคับ)</span></label>
+                <div class="admin-upload-zone" (click)="createFileInput.click()">
+                  <input
+                    type="file"
+                    #createFileInput
+                    class="hidden"
+                    multiple
+                    accept="image/*"
+                    (change)="onCreateFileSelected($event)"
+                  />
+                  <div>
+                    <app-icon name="camera" [size]="28" class="mx-auto" style="color: var(--color-text-secondary)" />
+                    <p
+                      class="m-0 mb-1 mt-2 text-[14px] font-semibold"
+                      style="color: var(--color-text)"
+                    >
+                      คลิกเพื่อเลือกรูปภาพ
+                    </p>
+                    <small class="text-[12px]" style="color: var(--color-text-secondary)"
+                      >รองรับไฟล์รูปภาพขนาดไม่เกิน 5MB สูงสุด 5 รูป</small
+                    >
+                  </div>
+                </div>
+
+                <div class="mt-3 flex flex-wrap gap-2.5" *ngIf="createAttachedImages().length > 0">
+                  <div
+                    class="admin-preview-item"
+                    *ngFor="let img of createAttachedImages(); let i = index"
+                  >
+                    <img [src]="img.preview" alt="Preview" class="h-full w-full object-cover" />
+                    <button type="button" class="admin-btn-remove" (click)="removeCreateImage(i)">
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-section">
+            <h5 class="modal-section-title"><span class="step-num">3</span> ระดับความเร่งด่วน</h5>
+            <div class="modal-form-grid">
+              <div class="field-group full">
+                <div class="priority-toggle">
+                  <label
+                    class="priority-toggle-option"
+                    [class.selected]="createForm.get('priority')?.value === 'normal'"
+                  >
+                    <input type="radio" formControlName="priority" value="normal" /><app-icon name="dot" [size]="13" style="color: #34d399" /> ปกติ
+                  </label>
+                  <label
+                    class="priority-toggle-option"
+                    [class.selected]="createForm.get('priority')?.value === 'urgent'"
+                  >
+                    <input type="radio" formControlName="priority" value="urgent" /><app-icon name="dot" [size]="13" style="color: #f87171" /> เร่งด่วน
+                  </label>
+                </div>
+
+                @if (createForm.get('priority')?.value === 'urgent') {
+                  <p class="urgent-warning-note">
+                    <app-icon name="alert-triangle" [size]="13" /> ต้องกรอกข้อมูลเพิ่มอีก 2 ข้อ (ระดับผลกระทบ + เบอร์โทรติดต่อด่วน)
+                  </p>
+
+                  <textarea
+                    class="urgent-detail-box"
+                    formControlName="urgent_detail"
+                    rows="2"
+                    placeholder="ระบุเหตุผลที่เร่งด่วน เช่น กระทบงานลูกค้า / ใช้งานไม่ได้ทั้งแผนก"
+                  ></textarea>
+
+                  <label class="impact-level-label">ระดับผลกระทบจากปัญหานี้</label>
+                  <div class="impact-level-group">
+                    <button
+                      type="button"
+                      class="impact-level-btn"
+                      [class.selected]="createForm.get('impact_level')?.value === 'individual'"
+                      (click)="createForm.get('impact_level')?.setValue('individual')"
+                    >
+                      <span class="impact-level-name">บุคคลเดียว</span>
+                      <small class="impact-level-hint">ทำงานต่อไม่ได้ 1 คน</small>
+                    </button>
+                    <button
+                      type="button"
+                      class="impact-level-btn"
+                      [class.selected]="createForm.get('impact_level')?.value === 'team'"
+                      (click)="createForm.get('impact_level')?.setValue('team')"
+                    >
+                      <span class="impact-level-name">ทั้งแผนก / ทีม</span>
+                      <small class="impact-level-hint">กระทบงานภาพรวมทีม</small>
+                    </button>
+                    <button
+                      type="button"
+                      class="impact-level-btn"
+                      [class.selected]="createForm.get('impact_level')?.value === 'customer'"
+                      (click)="createForm.get('impact_level')?.setValue('customer')"
+                    >
+                      <span class="impact-level-name">ลูกค้า / รายได้</span>
+                      <small class="impact-level-hint">กระทบระบบหลักภายนอก</small>
+                    </button>
+                  </div>
+
+                  <div class="urgent-extra-grid">
+                    <div class="field-group">
+                      <label
+                        >กรอบเวลาที่ต้องแก้ไขเสร็จ
+                        <span class="optional-tag">(ไม่บังคับ)</span></label
+                      >
+                      <input
+                        type="text"
+                        formControlName="deadline_date"
+                        type="date"
+                        [min]="minDeadlineDate"
+                        class="deadline-date-input"
+                        placeholder="เช่น ภายใน 1 ชม. / ก่อนเวลา 15:00 น."
+                      />
+                    </div>
+                    <div class="field-group">
+                      <label>เบอร์โทรศัพท์ที่ติดต่อได้ทันที</label>
+                      <input type="text" formControlName="urgent_phone" placeholder="089-123-XXXX" />
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn-cancel-form" (click)="closeModals()">ยกเลิก</button>
+            <button type="submit" class="btn-submit-ticket" [disabled]="isSubmittingCreate()">
+              @if (isSubmittingCreate()) {
+                <app-icon name="loader" [size]="15" class="icon-spin" /> กำลังบันทึก...
+              } @else {
+                <app-icon name="check" [size]="15" /> สร้างตั๋วงาน
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ป็อปอัพรายชื่อตั๋วเมื่อกดการ์ดสรุปด้านบน - กดแถวตั๋วในนี้เพื่อไปหน้ารายละเอียดตั๋วนั้นต่อได้เลย -->
+@if (activeMetricKey()) {
+  <div class="modal-overlay" (click)="closeMetricModal()">
+    <div class="modal-window metric-modal-window" (click)="$event.stopPropagation()">
+      <button class="modal-close-x" (click)="closeMetricModal()">✕</button>
+      <h3 class="modal-title">{{ metricModalTitle }}</h3>
+      <div class="modal-body metric-modal-body">
+        @if (isLoadingMetricModal()) {
+          <div class="flex items-center justify-center gap-2 p-6 text-center text-sm" style="color: var(--color-text-secondary)">
+            <app-icon name="loader" [size]="16" class="icon-spin" /> กำลังโหลดข้อมูล...
+          </div>
+        } @else if (metricModalTickets().length === 0) {
+          <div class="flex items-center justify-center gap-2 p-6 text-center text-sm" style="color: var(--color-text-secondary)">
+            <app-icon name="inbox" [size]="16" /> ไม่มีตั๋วในกลุ่มนี้
+          </div>
+        } @else {
+          <p class="metric-modal-count">
+            พบ {{ metricModalTickets().length }} รายการ - กดแถวเพื่อดูรายละเอียด
+          </p>
+          <div class="metric-modal-list">
+            @for (ticket of metricModalTickets(); track ticket.ticket_id) {
+              <button
+                type="button"
+                class="metric-modal-row"
+                (click)="openDetailFromMetricModal(ticket.ticket_id)"
+              >
+                <div class="metric-modal-content min-w-0 flex-1">
+                  <div class="metric-modal-topline">
+                    <span class="id-cell">{{ ticket.ticket_no }}</span>
+                    <span class="status-chip" [ngClass]="'status-' + ticket.status">{{
+                      statusLabels[ticket.status]
+                    }}</span>
+                    <span class="priority-pill" [ngClass]="ticket.priority">{{
+                      priorityLabels[ticket.priority]
+                    }}</span>
+                    <span class="sla-flag inline-flex items-center" *ngIf="ticket.sla_breached" title="เกินกำหนด SLA แล้ว"
+                      ><app-icon name="flag" [size]="13" /></span
+                    >
+                  </div>
+                  <div class="metric-modal-subject">{{ displaySubject(ticket) }}</div>
+                  <div class="metric-modal-symptoms" *ngIf="ticket.selected_symptoms?.length">
+                    <span class="metric-modal-symptom" *ngFor="let symptom of ticket.selected_symptoms; let i = index">
+                      <span>{{ i + 1 }}</span>{{ symptom }}
+                    </span>
+                  </div>
+                  <div class="metric-modal-meta">
+                    {{ ticket.department.department_name_th }} · {{ ticket.full_name }} ·
+                    {{ ticket.created_at | date: 'd MMM yyyy, HH:mm' }}
+                  </div>
+                </div>
+                <span class="row-arrow">→</span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

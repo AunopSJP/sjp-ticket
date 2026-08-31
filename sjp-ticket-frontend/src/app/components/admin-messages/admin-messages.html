@@ -1,0 +1,25 @@
+<section class="messages-page" [class.mobile-chat-open]="mobileChatOpen()">
+  <div class="messages-heading">
+    <div><p class="eyebrow">Messenger สำหรับงาน IT</p><h1>กล่องข้อความ</h1><p>รวมบทสนทนาตามสิทธิ์ของคุณ</p></div>
+    <div class="heading-actions">
+      @if (departments().length > 1) { <select class="department-filter" (change)="changeDepartment($event)"><option value="">ทุกแผนก</option>@for (dept of departments(); track dept.id) {<option [value]="dept.id">{{ dept.name }}</option>}</select> }
+      <button class="refresh" type="button" (click)="reload()"><app-icon name="refresh-cw" [size]="16"/> รีเฟรช</button>
+    </div>
+  </div>
+  <div class="messages-layout">
+    <aside class="thread-list">
+      <div class="conversation-tabs"><button type="button" [class.active]="activeTab()==='active'" (click)="changeTab('active')">กำลังดำเนินการ</button><button type="button" [class.active]="activeTab()==='closed'" (click)="changeTab('closed')">ประวัติที่ปิดแล้ว</button></div>
+      <div class="list-title"><span>{{ activeTab()==='active' ? 'ห้องสนทนาปัจจุบัน' : 'ประวัติการสนทนา' }}</span><button class="mobile-collapse-button" type="button" (click)="closeMobileChat()"><app-icon name="chevron-left" [size]="15"/> รายการห้อง</button><b>{{ filteredItems().length }}</b></div>
+      @if (loading()) { <div class="empty">กำลังโหลด...</div> }
+      @else if (!filteredItems().length) { <div class="empty"><app-icon name="message-circle" [size]="28"/><p>{{ activeTab()==='active' ? 'ยังไม่มีงานที่กำลังดำเนินการ' : 'ยังไม่มีประวัติที่ปิดแล้ว' }}</p></div> }
+      @else { @for (item of filteredItems(); track item.ticket_id) {<button type="button" class="thread" [class.active]="selected()?.ticket_id === item.ticket_id" (click)="open(item)"><div class="thread-top"><strong>{{ item.ticket_no }}</strong><span>{{ item.last_message_at | date:'dd/MM HH:mm' }}</span></div><b>{{ item.user_name }}</b><small>{{ item.subject }}</small><div class="thread-bottom"><span>{{ item.department_name }}</span>@if(item.unread_count){<em>{{ item.unread_count }}</em>}</div></button>} }
+    </aside>
+    <div class="conversation-placeholder">
+      @if (selected(); as item) {
+        <header class="conversation-header"><div><button type="button" class="mobile-back-button" (click)="closeMobileChat()"><app-icon name="arrow-left" [size]="16"/></button><strong>{{ item.ticket_no }}</strong><span>{{ item.user_name }} · {{ item.department_name }}</span></div><button type="button" (click)="openTicket(item)">เปิดตั๋ว</button></header>
+        <div class="conversation-messages">@if(loadingChat()){<p>กำลังโหลด...</p>}@else if(!messages().length){<p>ยังไม่มีข้อความในห้องนี้</p>}@else{@for(m of messages();track m.ticket_message_id){<div class="message-bubble" [class.mine]="m.sender_type==='admin'"><small>{{m.sender_type==='admin'?(m.sender_admin_name||'เจ้าหน้าที่'):(m.sender_user_name||item.user_name)}}</small><span>{{m.message}}</span><small>{{m.created_at|date:'HH:mm'}} น.</small></div>}}</div>
+        @if(item.status !== 'closed'){<form class="conversation-input" (ngSubmit)="send()"><input [(ngModel)]="draft" name="draft" placeholder="พิมพ์ข้อความตอบผู้แจ้ง..." maxlength="2000"/><button type="submit" [disabled]="sending() || !draft.trim()"><app-icon name="send" [size]="17"/></button></form>}
+      } @else {<h2>เลือกห้องสนทนา</h2><p>เลือกตั๋วจากรายการด้านซ้ายเพื่อเริ่มคุย</p>}
+    </div>
+  </div>
+</section>

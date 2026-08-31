@@ -1,0 +1,1065 @@
+/* หมายเหตุการแปลงเป็น Tailwind (v4): layout/spacing/typography ส่วนใหญ่ย้ายไปเป็น
+   Tailwind utility class ใน .html แล้ว เหลือเฉพาะจุดที่มี hover/disabled/pseudo-element
+   หรือใช้ซ้ำหลายจุดในไฟล์ (ปุ่ม action, การ์ด, pill สถานะ) */
+
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 18px;
+  min-height: 44px;
+  background-color: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  color: var(--color-text);
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.15s;
+}
+.btn-back:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.problem-brief {
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-left: 5px solid var(--color-border);
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--color-primary-soft), var(--color-surface) 58%);
+}
+
+.problem-brief-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--color-primary-light);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.problem-brief h1 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: clamp(22px, 3vw, 30px);
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+
+.problem-brief-people {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.problem-brief-people > div {
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.problem-brief-people span,
+.problem-description > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 4px;
+  color: var(--color-text-faint);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.problem-brief-people strong {
+  display: block;
+  color: var(--color-text);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.problem-brief-people small {
+  display: block;
+  margin-top: 5px;
+  color: var(--color-danger);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.problem-content-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* หน้ารายละเอียดอยู่ถัดจาก sidebar แอดมิน จึงมีพื้นที่จริงแคบกว่าความกว้าง viewport
+   ถ้าฝืนยัดข้อมูล 3 ช่อง/2 คอลัมน์ต่อ จะทำให้ข้อความภาษาไทยแตกเป็นแนวตั้ง */
+@media (max-width: 1100px) {
+  .problem-brief-people,
+  .problem-content-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.problem-description,
+.problem-symptoms {
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.problem-description > span,
+.problem-symptoms > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 8px;
+  color: var(--color-text-faint);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.problem-description p,
+.problem-symptoms > p {
+  color: var(--color-text);
+  font-size: 14.5px;
+  line-height: 1.65;
+  white-space: pre-line;
+}
+
+.request-info-section {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface-muted);
+}
+
+.request-info-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.request-info-kicker {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.request-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+}
+
+.reported-symptoms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reported-symptoms span {
+  padding: 7px 11px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 38%, var(--color-border));
+  border-radius: 999px;
+  color: var(--color-primary-light);
+  background: var(--color-primary-soft);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.empty-inline-value {
+  padding: 11px 13px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  color: var(--color-text-faint);
+  background: var(--color-surface-muted);
+  font-size: 12.5px;
+}
+
+.priority-pill {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+.priority-pill.normal {
+  color: var(--status-closed-text);
+  background: var(--color-success-soft);
+}
+.priority-pill.urgent {
+  color: var(--status-forwarded-text);
+  background: var(--color-danger-soft);
+}
+
+.section-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  margin-bottom: 8px;
+}
+
+.desc-text-box {
+  background: var(--color-surface-muted);
+  padding: 14px;
+  border-left: 4px solid var(--color-primary);
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: var(--color-text);
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.img-thumb-link {
+  display: block;
+  width: 110px;
+  height: 110px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.img-thumb-link:hover {
+  border-color: var(--color-primary);
+  transform: translateY(-1px);
+}
+
+/* ======================================================== */
+/* Lightbox: ดูรูปภาพหลักฐานแบบเต็มจอในหน้าเดิม */
+/* ======================================================== */
+.lightbox-overlay {
+  background: rgba(0, 0, 0, 0.85);
+  cursor: zoom-out;
+}
+.lightbox-image {
+  max-width: min(90vw, 1000px);
+  max-height: 85vh;
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  cursor: default;
+}
+.lightbox-close {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 480px) {
+  .problem-brief {
+    padding: 16px;
+  }
+  .problem-brief-people {
+    grid-template-columns: 1fr;
+  }
+  .problem-content-grid {
+    grid-template-columns: 1fr;
+  }
+  .lightbox-close {
+    top: 12px;
+    right: 12px;
+  }
+}
+
+.ticket-detail-tabs{display:flex;gap:8px;margin:0 0 18px;padding:5px;border:1px solid var(--color-border);border-radius:14px;background:var(--color-surface-muted)}.ticket-detail-tabs button{display:flex;flex:1;align-items:center;justify-content:center;gap:8px;min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--color-text-secondary);font-weight:700;cursor:pointer;transition:all .18s ease}.ticket-detail-tabs button:hover{color:var(--color-text)}.ticket-detail-tabs button.active{background:var(--color-primary);color:#fff;box-shadow:0 6px 16px rgba(76,70,224,.25)}
+
+@media (max-width: 900px) {
+  .ticket-detail-tabs{position:sticky;top:8px;z-index:20;margin-bottom:14px;box-shadow:0 8px 20px rgba(0,0,0,.12)}
+  .ticket-detail-tabs button{font-size:12px;min-height:42px}
+  .ticket-info-column { order: 2; }
+  .admin-actions-column { order: 1; }
+  .admin-actions-column .card { padding: 16px; border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-border)); box-shadow: 0 8px 22px rgba(0,0,0,.12); }
+  .admin-actions-column h3 { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--color-border); font-size: 14px; }
+  .admin-actions-column .action-card-box { margin-top: 10px; padding: 13px; border-radius: 13px; }
+  .admin-actions-column .action-card-primary { padding: 14px; }
+  .admin-actions-column .action-button-bar { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; }
+  .admin-actions-column .action-button-bar button, .admin-actions-column .btn-assign, .admin-actions-column .btn-forward { width: 100%; min-height: 44px; }
+  .admin-actions-column textarea, .admin-actions-column select { font-size: 16px; }
+  .admin-actions-column .alert-info-box { margin: 0 0 12px; padding: 12px 14px; border-radius: 11px; }
+  .admin-actions-column .btn-assign { margin: 0 0 12px; }
+  .admin-actions-column .assign-picker-card { margin: 0; padding: 14px; border-radius: 13px; background: rgba(24,32,53,.72); }
+  .admin-actions-column .assign-picker-card .action-card-label { display: flex; margin-bottom: 8px; line-height: 1.35; }
+  .admin-actions-column .assign-picker-card select { min-height: 46px; margin: 0; border-radius: 10px; }
+  .admin-actions-column .assign-picker-card .btn-forward { margin-top: 10px !important; min-height: 44px; }
+}
+
+@media (max-width: 640px) {
+  .request-info-grid { grid-template-columns: 1fr; gap: 10px; }
+  .problem-brief { padding: 16px; border-left-width: 3px; }
+  .problem-brief h1 { font-size: 1.35rem; line-height: 1.35; }
+  .card { padding: 16px; }
+  .chat-float-window { width: 100vw; height: min(88dvh, 720px); border-radius: 18px 18px 0 0; }
+  .chat-float-overlay { align-items: flex-end; }
+}
+
+/* Timeline */
+.history-forward {
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--color-text);
+  margin-top: 4px;
+  padding: 6px 10px;
+  background: var(--color-primary-soft);
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  width: fit-content;
+}
+
+/* โซน Action แอดมิน */
+.dashed-hr {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin: 18px 0;
+}
+
+.alert-info-box,
+.alert-success-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+.alert-info-box {
+  background: var(--color-warning-soft);
+  color: var(--status-waiting-text);
+}
+.alert-success-box {
+  background: var(--color-success-soft);
+  color: var(--status-closed-text);
+}
+
+.btn-assign {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 14px;
+  background: var(--gradient-brand);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 22px -8px rgba(76, 70, 224, 0.5);
+  transition: transform 0.15s;
+}
+.btn-assign:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.btn-assign:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.assignee-banner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  margin-bottom: 4px;
+}
+
+/* ============================== การ์ดแยกแต่ละ action (resolve / wait / forward) ============================== */
+.action-card-box {
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 14px;
+  box-shadow: 0 10px 24px -22px rgba(0, 0, 0, 0.8);
+}
+.action-card-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--color-text);
+}
+.action-card-box textarea,
+.action-card-box .wait-note-input,
+.action-card-box select {
+  margin-bottom: 0;
+}
+
+/* Native dropdowns use a light popup on many browsers; keep option text readable. */
+.action-card-box select option,
+.forward-input-group select option {
+  color: #172033;
+  background: #ffffff;
+}
+.action-card-box select option:checked,
+.forward-input-group select option:checked {
+  color: #ffffff;
+  background: #4f46e5;
+}
+
+/* หัวการ์ด: icon badge + label + คำอธิบายสั้นๆ (แทนการยัดทุกอย่างไว้ใน label เดียว) */
+.action-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.action-card-icon {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+.action-card-hint {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin-top: 2px;
+}
+
+/* Primary action: บันทึกและแจ้งผู้ใช้ยืนยัน - เด่นกว่า secondary เล็กน้อยพอ ไม่แย่งซีนกล่องอื่นในหน้าเดียวกัน */
+.action-card-primary {
+  border: 1px solid var(--color-border);
+}
+.action-card-primary textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 110px;
+  padding: 12px 14px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-text);
+  /* 16px ขึ้นไปเท่านั้น กัน iOS Safari ซูมจออัตโนมัติตอนแตะช่องกรอก */
+  font-size: 16px;
+  line-height: 1.55;
+  resize: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.action-card-primary textarea::placeholder {
+  color: var(--color-text-faint);
+}
+.action-card-primary textarea:focus {
+  outline: none;
+  border-color: var(--color-success);
+  box-shadow: 0 0 0 3px var(--color-success-soft);
+}
+
+/* Secondary actions: รอแก้ไข / ส่งต่อ - ลดความเด่นลงเป็น outline */
+.action-card-secondary {
+  background: transparent;
+  border: 1px solid var(--color-border);
+}
+
+/* ======================================================== */
+/* แชทกับผู้แจ้ง (เฉพาะ assignee ของเคสนี้) - เปิดเป็นหน้าต่างลอยอิสระ (chat head) */
+/* ======================================================== */
+.chat-panel-trigger {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 4px;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  transition: border-color 0.15s;
+}
+.chat-panel-trigger:hover {
+  border-color: var(--color-primary);
+}
+
+/* กันเนื้อหาท้ายหน้าโดนปุ่ม FAB ลอยบัง (fixed จะลอยทับเนื้อหาตอน scroll เสมอ) - ใส่เฉพาะตอนมี FAB โชว์จริง */
+.chat-fab-spacing {
+  padding-bottom: 140px;
+}
+
+.chat-fab {
+  position: fixed;
+  right: 24px;
+  /* ยกสูงขึ้นมากจากขอบล่างจอ กันไม่ให้ทับ banner/การ์ดที่มักอยู่ใกล้ขอบล่างพอดี */
+  bottom: 88px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  font-size: 26px;
+  color: white;
+  background: var(--color-primary);
+  box-shadow: 0 12px 28px -8px rgba(76, 70, 224, 0.6);
+  transition: transform 0.15s;
+}
+.chat-fab:hover {
+  transform: translateY(-2px) scale(1.03);
+}
+
+.chat-float-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 20px;
+  background: rgba(15, 20, 32, 0.35);
+}
+
+.chat-float-window {
+  display: flex;
+  width: 100%;
+  max-width: 380px;
+  height: min(560px, 78vh);
+  flex-direction: column;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.5);
+}
+
+.chat-float-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px;
+  background: var(--color-primary);
+  color: white;
+  flex-shrink: 0;
+}
+
+.chat-float-title {
+  font-size: 14px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-float-close {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  color: white;
+  background: rgba(255, 255, 255, 0.18);
+}
+.chat-float-close:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.chat-closed-hint {
+  padding: 8px 16px 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.chat-float-messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding: 14px;
+}
+
+.chat-empty-hint {
+  padding: 16px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.chat-bubble {
+  max-width: 82%;
+  border-radius: 18px;
+  padding: 9px 13px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.chat-bubble-mine {
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.chat-bubble-theirs {
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+
+.chat-bubble-text {
+  white-space: pre-line;
+}
+
+.chat-bubble-time {
+  display: block;
+  margin-top: 4px;
+  font-size: 10.5px;
+  opacity: 0.75;
+}
+
+.chat-float-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.chat-float-input {
+  flex: 1;
+  border-radius: 999px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+.chat-float-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.chat-float-send {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  font-size: 16px;
+  color: #fff;
+  cursor: pointer;
+  background: var(--color-primary);
+}
+.chat-float-send:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .chat-float-overlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+  .chat-float-window {
+    max-width: 100%;
+    height: 82vh;
+    border-radius: 20px 20px 0 0;
+  }
+  .chat-fab {
+    right: 16px;
+    bottom: 80px;
+    width: 52px;
+    height: 52px;
+    font-size: 22px;
+  }
+}
+
+.btn-submit-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 13px;
+  background-color: var(--color-success);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 14.5px;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.btn-submit-close:hover:not(:disabled) {
+  opacity: 0.9;
+}
+.btn-submit-close:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* เติมพื้นทึบสีเดิม (เหลือง) แทน outline เดิม - ให้เป็น solid fill เหมือนปุ่มบันทึกและแจ้งฯ แต่คงโทนสีของตัวเอง */
+.btn-wait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  padding: 11px;
+  background-color: var(--color-warning);
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.btn-wait:hover:not(:disabled) {
+  opacity: 0.9;
+}
+.btn-wait:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.wait-note-input {
+  width: 100%;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  /* 16px ขึ้นไปเท่านั้น กัน iOS Safari ซูมจออัตโนมัติตอนแตะช่องกรอก */
+  font-size: 16px;
+}
+
+.divider-text {
+  text-align: center;
+  font-size: 11px;
+  color: var(--color-text-faint);
+  margin: 16px 0;
+  position: relative;
+}
+.divider-text::before,
+.divider-text::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 40%;
+  height: 1px;
+  background: var(--color-border);
+}
+.divider-text::before {
+  left: 0;
+}
+.divider-text::after {
+  right: 0;
+}
+
+.forward-input-group {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.action-card-secondary .action-upload-zone {
+  margin-top: 16px;
+}
+
+.forward-input-group select {
+  flex: 1;
+  padding: 9px;
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  /* 16px ขึ้นไปเท่านั้น กัน iOS Safari ซูมจออัตโนมัติตอนแตะช่องกรอก */
+  font-size: 16px;
+}
+
+/* เติมพื้นทึบสีเดิม (แดง) แทน outline เดิม - ให้เป็น solid fill เหมือนปุ่มบันทึกและแจ้งฯ แต่คงโทนสีของตัวเอง */
+.btn-forward {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 18px;
+  background-color: var(--color-danger);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 13px;
+  transition: opacity 0.15s;
+  white-space: nowrap;
+}
+.btn-forward:hover:not(:disabled) {
+  opacity: 0.9;
+}
+.btn-forward:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ============================== กล่องข้อมูลเฉพาะเคส "เร่งด่วน" ============================== */
+.urgent-info-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--color-danger-soft);
+  border: 1px solid var(--status-forwarded-text);
+}
+
+.urgent-info-reason {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--status-forwarded-text);
+  font-size: 13.5px;
+  color: var(--color-text);
+}
+
+/* ============================== มือถือขนาดเล็ก (iPhone SE ~375px และแคบกว่า) ============================== */
+@media (max-width: 480px) {
+  .forward-input-group {
+    flex-direction: column;
+  }
+  .forward-input-group .btn-forward {
+    width: 100%;
+  }
+}
+
+/* Mobile conversation sheet — ใช้ภาษาภาพเดียวกับฝั่งผู้แจ้ง */
+.chat-sheet-handle {
+  display: none;
+}
+.chat-float-heading {
+  min-width: 0;
+}
+.chat-float-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.75);
+}
+.chat-float-subtitle i {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--color-success);
+}
+.chat-bubble-text {
+  overflow-wrap: anywhere;
+}
+.chat-float-input {
+  min-height: 42px;
+  max-height: 96px;
+  line-height: 1.45;
+  resize: none;
+}
+
+@media (max-width: 480px) {
+  .chat-float-overlay {
+    height: 100dvh;
+    background: rgba(6, 9, 16, 0.68);
+    backdrop-filter: blur(3px);
+  }
+  .chat-float-window {
+    height: 88vh;
+    height: 88dvh;
+    max-height: 760px;
+    border-width: 1px 0 0;
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -20px 55px rgba(0, 0, 0, 0.5);
+  }
+  .chat-sheet-handle {
+    display: block;
+    width: 38px;
+    height: 4px;
+    margin: 9px auto 2px;
+    border-radius: 999px;
+    background: var(--color-border);
+  }
+  .chat-float-header {
+    padding: 10px 16px 13px;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-text);
+  }
+  .chat-float-title {
+    font-size: 15px;
+  }
+  .chat-float-subtitle {
+    color: var(--color-text-secondary);
+  }
+  .chat-float-close {
+    width: 40px;
+    height: 40px;
+    color: var(--color-text-secondary);
+    background: var(--color-surface-muted);
+  }
+  .chat-float-messages {
+    gap: 10px;
+    padding: 16px 14px 20px;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .chat-bubble {
+    max-width: 86%;
+    padding: 10px 13px;
+    font-size: 14px;
+  }
+  .chat-float-input-row {
+    align-items: flex-end;
+    padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+    background: var(--color-surface);
+  }
+  .chat-float-input {
+    border-radius: 18px;
+    padding: 11px 13px;
+    font-size: 16px;
+  }
+  .chat-float-send {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* โซนแนบรูปประกอบการดำเนินการ (assign/resolve/wait/forward) - สไตล์เดียวกับ admin-upload-zone
+   ในฟอร์มสร้างตั๋วของแอดมิน แยกไฟล์ CSS กันเพราะ Angular ViewEncapsulation แยก scope ต่อ component */
+.action-upload-zone {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 18px 12px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--color-surface-muted);
+  transition: border-color 0.15s ease;
+  margin-top: 16px;
+}
+.action-upload-zone:hover {
+  border-color: var(--color-primary);
+}
+.action-upload-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.action-preview-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.action-button-bar {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+.action-preview-item {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1.5px solid var(--color-border);
+}
+.action-btn-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  background: rgba(15, 20, 32, 0.8);
+  color: #ffffff;
+  border: none;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ภาพประกอบการดำเนินการที่แสดงในไทม์ไลน์ประวัติ */
+.history-image-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.history-image-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1.5px solid var(--color-border);
+  cursor: pointer;
+  padding: 0;
+  background: none;
+}
+
+.mobile-tab-hidden{display:block}
+.assign-picker-card{margin-top:12px!important}.assign-picker-card select{margin-top:2px}.assign-picker-card .btn-forward{margin-top:10px!important}
+@media (min-width:901px){.ticket-detail-tabs{display:none}.mobile-tab-hidden{display:block!important}}
+@media (max-width:900px){.mobile-tab-hidden{display:none!important}}

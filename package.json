@@ -1,0 +1,14 @@
+{
+  "name": "sjp-ticket",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install --prefix sjp-ticket-backend && npm install --prefix sjp-ticket-frontend",
+    "build": "npm run build:shared && npm run build:backend && npm run build:frontend",
+    "build:shared": "npm run build --prefix sjp-ticket-backend/shared",
+    "build:backend": "npm run build --prefix sjp-ticket-backend",
+    "build:frontend": "npm run build --prefix sjp-ticket-frontend",
+    "dev:backend": "npm run start:dev --prefix sjp-ticket-backend",
+    "dev:frontend": "npm run start --prefix sjp-ticket-frontend"
+  }
+}

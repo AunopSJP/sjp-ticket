@@ -1,0 +1,1159 @@
+<div
+  class="app-wrapper min-h-screen px-4 pb-[60px] pt-7 text-base [@media(max-width:860px)]:![background-attachment:scroll] [@media(max-width:480px)]:px-3 [@media(max-width:480px)]:pt-5"
+  [class.chat-fab-spacing]="!openChatTicketId() && latestChattableTicketId()"
+  style="
+    background:
+      radial-gradient(circle at 20% 10%, rgba(99, 102, 241, 0.16), transparent 45%),
+      radial-gradient(circle at 85% 75%, rgba(76, 70, 224, 0.14), transparent 50%), var(--tf-bg);
+    background-attachment: fixed;
+    color: var(--tf-text);
+  "
+>
+  <div class="mx-auto max-w-[880px]">
+    <header class="ticket-page-header mb-[22px] flex flex-wrap items-center justify-between gap-3.5 [@media(max-width:480px)]:mb-4 [@media(max-width:480px)]:gap-3">
+      <div class="ticket-page-brand flex min-w-0 items-center gap-4 [@media(max-width:480px)]:gap-3">
+        <div
+          class="flex h-[52px] w-[52px] flex-shrink-0 items-center justify-center rounded-2xl text-white shadow-[0_6px_14px_-6px_rgba(76,70,224,0.5)] [@media(max-width:480px)]:h-11 [@media(max-width:480px)]:w-11"
+          style="background: var(--tf-primary)"
+        >
+          <img src="images/logo/logo.png" alt="IT Ticket" class="ticket-brand-logo" />
+        </div>
+        <div>
+          <h1 class="text-2xl font-bold [@media(max-width:480px)]:text-xl" style="color: var(--tf-text)">IT Ticket</h1>
+          <p class="ticket-page-subtitle mt-1 text-[13.5px] [@media(max-width:480px)]:text-xs" style="color: var(--tf-text-secondary)">
+            ระบบแจ้งปัญหาและติดตามสถานะ
+          </p>
+        </div>
+      </div>
+      <div class="ticket-user-actions flex flex-wrap items-center gap-2.5 [@media(max-width:480px)]:flex-nowrap [@media(max-width:480px)]:gap-2">
+        @if (liffService.profile()) {
+          <div class="relative [@media(max-width:480px)]:flex-shrink-0">
+            <button
+              type="button"
+              class="relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl transition-colors duration-150 hover:[border-color:var(--tf-primary-light)]"
+              style="background: var(--tf-surface); border: 1px solid var(--tf-border-strong); color: var(--tf-text-secondary)"
+              (click)="toggleUserNotificationPanel()"
+              aria-label="แจ้งเตือน"
+            >
+              <app-icon name="bell" [size]="19" />
+              @if (userUnreadCount() > 0) {
+                <span
+                  class="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
+                  style="background: #f87171"
+                  >{{ userUnreadCount() > 9 ? '9+' : userUnreadCount() }}</span
+                >
+              }
+            </button>
+            @if (isUserNotificationPanelOpen()) {
+              <div
+                class="user-notification-backdrop hidden [@media(max-width:640px)]:block fixed inset-0 z-[90] bg-black/55"
+                (click)="closeUserNotificationPanel()"
+              ></div>
+              <div
+                class="user-notification-panel absolute top-[50px] right-0 z-50 max-h-[420px] w-80 max-w-[calc(100vw-32px)] overflow-y-auto rounded-2xl [@media(max-width:640px)]:fixed [@media(max-width:640px)]:top-1/2 [@media(max-width:640px)]:left-1/2 [@media(max-width:640px)]:right-auto [@media(max-width:640px)]:-translate-x-1/2 [@media(max-width:640px)]:-translate-y-1/2 [@media(max-width:640px)]:w-[calc(100vw-32px)] [@media(max-width:640px)]:max-w-[360px] [@media(max-width:640px)]:max-h-[min(420px,70vh)] [@media(max-width:640px)]:z-[95]"
+                style="
+                  background: var(--tf-surface);
+                  border: 1px solid var(--tf-border-strong);
+                  box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.55);
+                "
+              >
+                <div
+                  class="sticky top-0 flex items-center justify-between p-[14px_16px] text-[13.5px]"
+                  style="
+                    border-bottom: 1px solid var(--tf-border);
+                    color: var(--tf-text);
+                    background: var(--tf-surface);
+                  "
+                >
+                  <strong class="flex items-center gap-2"><app-icon name="bell" [size]="16" /> แจ้งเตือน</strong>
+                  <div class="flex items-center gap-3">
+                    @if (userUnreadCount() > 0) {
+                      <button
+                        type="button"
+                        class="cursor-pointer border-none bg-transparent text-xs font-semibold"
+                        style="color: var(--tf-primary-light)"
+                        (click)="markAllUserNotificationsRead()"
+                      >
+                        อ่านทั้งหมด
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="cursor-pointer border-none bg-transparent p-0.5 text-[15px] leading-none transition-colors duration-150 hover:[color:var(--tf-text)]"
+                      style="color: var(--tf-text-faint)"
+                      (click)="closeUserNotificationPanel()"
+                      aria-label="ปิดแจ้งเตือน"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              <div class="user-notification-tabs">
+                <button type="button" [class.active]="userNotificationTab() === 'work'" (click)="userNotificationTab.set('work')">
+                  <span>งาน</span>
+                  @if (userUnreadForTab('work')) { <b>{{ userUnreadForTab('work') }}</b> }
+                </button>
+                <button type="button" [class.active]="userNotificationTab() === 'chat'" (click)="userNotificationTab.set('chat')">
+                  <span>แชท</span>
+                  @if (userUnreadForTab('chat')) { <b>{{ userUnreadForTab('chat') }}</b> }
+                </button>
+              </div>
+                <div class="flex flex-col">
+                  @for (n of visibleUserNotifications(); track n.user_notification_id) {
+                    <button
+                      type="button"
+                      class="flex w-full items-start gap-2 p-[12px_16px] text-left transition-colors duration-150 hover:[background:var(--tf-surface-raised)]"
+                      [style.background]="!n.is_read ? 'var(--tf-primary-soft)' : ''"
+                      style="border-bottom: 1px solid var(--tf-border)"
+                      (click)="openUserNotification(n)"
+                    >
+                      <span
+                        class="mt-[5px] h-2 w-2 flex-shrink-0 rounded-full"
+                        [style.background]="!n.is_read ? 'var(--tf-primary-light)' : 'transparent'"
+                      ></span>
+                      <span class="flex min-w-0 flex-col gap-[3px]">
+                        <span class="text-[13px] leading-relaxed" style="color: var(--tf-text)">{{
+                          n.message
+                        }}</span>
+                        <span class="text-[11px]" style="color: var(--tf-text-faint)">{{
+                          n.created_at | date: 'd MMM, HH:mm'
+                        }}</span>
+                      </span>
+                    </button>
+                  } @empty {
+                    <div
+                      class="p-[24px_16px] text-center text-[13px]"
+                      style="color: var(--tf-text-secondary)"
+                    >
+                      ยังไม่มีการแจ้งเตือน
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+          <button
+            type="button"
+            class="min-h-[38px] flex-shrink-0 whitespace-nowrap rounded-full p-[10px_16px] text-[12.5px] font-semibold transition-all duration-150 hover:[color:var(--tf-primary-light)] hover:[border-color:var(--tf-primary-light)] [@media(max-width:480px)]:min-h-[40px] [@media(max-width:480px)]:p-[9px_13px] [@media(max-width:480px)]:text-[11.5px]"
+            style="
+              color: var(--tf-text-secondary);
+              background: var(--tf-surface);
+              border: 1px solid var(--tf-border-strong);
+            "
+            (click)="toggleMyTickets()"
+          >
+            <span class="flex items-center gap-1.5 [@media(max-width:480px)]:hidden"
+              ><app-icon name="folder" [size]="15" /> ตั๋วที่เคยแจ้งของฉัน</span
+            >
+            <span class="hidden items-center gap-1.5 [@media(max-width:480px)]:flex"
+              ><app-icon name="folder" [size]="15" /> ตั๋วของฉัน</span
+            >
+          </button>
+          <button
+            type="button"
+            class="min-h-[38px] flex-shrink-0 whitespace-nowrap rounded-full p-[10px_16px] text-[12.5px] font-semibold transition-all duration-150 hover:[color:#f87171] hover:[border-color:#f87171] [@media(max-width:480px)]:min-h-[40px] [@media(max-width:480px)]:min-w-[40px] [@media(max-width:480px)]:p-[9px] [@media(max-width:480px)]:text-[15px]"
+            style="
+              color: var(--tf-text-secondary);
+              background: var(--tf-surface);
+              border: 1px solid var(--tf-border-strong);
+            "
+            (click)="logoutFromLine()"
+            aria-label="ออกจากระบบ LINE"
+            title="ออกจากระบบ LINE"
+          >
+            <span class="flex items-center gap-1.5 [@media(max-width:480px)]:hidden"
+              ><app-icon name="log-out" [size]="15" /> ออกจากระบบ LINE</span
+            >
+            <span class="hidden items-center gap-1.5 [@media(max-width:480px)]:flex"><app-icon name="log-out" [size]="16" /> ออกจากระบบ</span>
+          </button>
+        }
+      </div>
+    </header>
+
+    <!-- MODAL: ตั๋วที่เคยแจ้งของฉัน (เลขตั๋ว/หัวข้อ) กดดูรายละเอียดต่อได้ทันที -->
+    @if (isMyTicketsOpen()) {
+      <div class="modal-overlay" (click)="closeMyTickets()">
+        <div
+          class="modal-window animate-fade max-w-[480px] [@media(max-width:500px)]:p-[22px_18px]"
+          style="background: var(--tf-surface); color: var(--tf-text)"
+          (click)="$event.stopPropagation()"
+        >
+          <button class="modal-close-x" (click)="closeMyTickets()" aria-label="ปิด">✕</button>
+          <h3 class="mb-[18px] flex items-center gap-2.5 text-lg font-extrabold" style="color: var(--tf-text)">
+            <app-icon name="folder" [size]="20" /> ตั๋วที่เคยแจ้งของฉัน
+          </h3>
+
+          @if (isLoadingMyTickets()) {
+            <div
+              class="flex flex-col items-center gap-2.5 py-9"
+              style="color: var(--tf-text-secondary)"
+            >
+              <app-icon name="loader" [size]="34" class="icon-spin" />
+              <p>กำลังโหลด...</p>
+            </div>
+          } @else if (myTickets().length === 0) {
+            <div
+              class="flex flex-col items-center gap-2.5 py-9"
+              style="color: var(--tf-text-secondary)"
+            >
+              <app-icon name="inbox" [size]="34" />
+              <p>ยังไม่เคยแจ้งปัญหาไว้เลย</p>
+            </div>
+          } @else {
+            <ul
+              class="m-[-6px] flex max-h-[55vh] list-none flex-col gap-2.5 overflow-y-auto p-[2px_6px]"
+            >
+              @for (t of myTickets(); track t.ticket_id) {
+                <li>
+                  <button
+                    type="button"
+                    class="group relative flex w-full flex-col gap-2 rounded-2xl p-[14px_40px_14px_14px] text-left transition-[border-color,background,transform] duration-150 hover:[transform:translateX(2px)] hover:[border-color:var(--tf-primary-light)] hover:[background:var(--tf-primary-soft)]"
+                    style="
+                      background: var(--tf-surface-raised);
+                      border: 1px solid var(--tf-border);
+                      color: inherit;
+                    "
+                    (click)="openMyTicket(t.ticket_no)"
+                  >
+                    <span class="flex flex-wrap items-center gap-2">
+                      <span class="id-badge">{{ t.ticket_no }}</span>
+                      <span class="status-chip" [ngClass]="'status-' + t.status">{{
+                        statusLabels[t.status]
+                      }}</span>
+                    </span>
+                    <span class="text-sm font-semibold leading-relaxed" style="color: var(--tf-text)">
+                      {{ displayTrackingSubject(t) }}
+                    </span>
+                    <span class="tracking-symptoms compact" *ngIf="t.selected_symptoms?.length">
+                      <span class="tracking-symptom" *ngFor="let symptom of t.selected_symptoms; let i = index">
+                        <span class="tracking-symptom-index">{{ i + 1 }}</span>{{ symptom }}
+                      </span>
+                    </span>
+                    <span
+                      class="flex flex-wrap items-center gap-3.5 text-[13px]"
+                      style="color: var(--tf-text-faint)"
+                    >
+                      <span class="flex items-center gap-1"><app-icon name="building" [size]="13" /> {{ t.department.department_name_th }}</span>
+                      <span class="flex items-center gap-1"><app-icon name="clock" [size]="13" /> {{ t.created_at | date: 'd MMM yyyy, HH:mm' }} น.</span>
+                    </span>
+                    <span
+                      class="absolute right-3.5 top-1/2 -translate-y-1/2 text-[22px] transition-colors duration-150 group-hover:[color:var(--tf-primary-light)]"
+                      style="color: var(--tf-text-faint)"
+                      >›</span
+                    >
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+    }
+
+    <nav
+      class="tab-nav flex gap-1.5 rounded-[20px] p-1.5"
+      style="background: var(--tf-surface); border: 1px solid var(--tf-border); margin-bottom: 22px"
+    >
+      <button
+        class="flex flex-1 items-center justify-center gap-2 rounded-2xl border-none p-[16px_12px] text-base font-semibold transition-all duration-200"
+        [class.tab-active]="activeTab() === 'submit'"
+        [style]="
+          activeTab() === 'submit'
+            ? 'background: var(--tf-primary); color: #ffffff; box-shadow: 0 8px 16px -8px rgba(76,70,224,0.6);'
+            : 'background: none; color: var(--tf-text-secondary);'
+        "
+        (click)="goToSubmitTab()"
+      >
+        <app-icon name="edit" [size]="18" /> แจ้งปัญหาใหม่
+      </button>
+      <button
+        class="flex flex-1 items-center justify-center gap-2 rounded-2xl border-none p-[16px_12px] text-base font-semibold transition-all duration-200"
+        [class.tab-active]="activeTab() === 'track'"
+        [style]="
+          activeTab() === 'track'
+            ? 'background: var(--tf-primary); color: #ffffff; box-shadow: 0 8px 16px -8px rgba(76,70,224,0.6);'
+            : 'background: none; color: var(--tf-text-secondary);'
+        "
+        (click)="goToTrackTab()"
+      >
+        <app-icon name="search" [size]="18" /> ติดตามสถานะปัญหา
+      </button>
+    </nav>
+
+    <!-- ================= TAB 1: ฟอร์มส่งเรื่องแจ้งปัญหา ================= -->
+    <main *ngIf="activeTab() === 'submit'" class="tab-content animate-fade">
+      <!-- ปุ่ม bubble ลอย: ยุบเก็บเป็นปุ่มเล็กๆ ตอนปกติ ไม่รกหน้าจอ กดแล้วค่อยกางแผงดูรายละเอียด
+           โชว์ว่าตอนนี้มีเจ้าหน้าที่กำลังทำงานอยู่จริง (ภาพรวมทั้งระบบ ไม่ใช่ตั๋วของผู้แจ้งคนนี้เอง) -->
+      @if (activityFeedCount() > 0) {
+        <div class="activity-feed-wrapper">
+          @if (isActivityFeedOpen()) {
+            <div class="activity-feed-backdrop" (click)="toggleActivityFeed()"></div>
+            <div class="activity-feed-panel animate-fade">
+              <div class="activity-feed-panel-header">
+                <strong class="flex items-center gap-2"><app-icon name="user" [size]="15" /> กำลังดำเนินการอยู่ {{ activityFeedCount() }} เคส</strong>
+                <button type="button" class="activity-feed-close" (click)="toggleActivityFeed()" aria-label="ปิด">✕</button>
+              </div>
+              <div class="activity-feed-panel-list">
+                @for (admin of activityFeedAdmins(); track admin.assignee_name) {
+                  <div class="activity-feed-admin-row">
+                    <span class="activity-feed-admin-name flex items-center gap-1.5"><app-icon name="user" [size]="13" /> {{ admin.assignee_name }}</span>
+                    <span class="activity-feed-admin-tickets">
+                      @for (no of admin.ticket_nos; track no) {
+                        <span class="activity-feed-ticket-chip">{{ no }}</span>
+                      }
+                    </span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+          <button type="button" class="activity-feed-bubble animate-fade" (click)="toggleActivityFeed()">
+            <span class="activity-feed-dot"></span>
+            <span>กำลังดูแล {{ activityFeedCount() }} เคส</span>
+            <span class="activity-feed-chevron">›</span>
+          </button>
+        </div>
+      }
+
+      @if (isCheckingLine()) {
+        <!-- กำลังเช็คสถานะ login LINE (เร็วมาก) - ถ้ายังไม่ login จะถูกพาไปหน้า /line-login
+             แยกต่างหากก่อนถึงจะ render ส่วนอื่นของหน้านี้ -->
+        <div
+          class="card flex min-h-[320px] flex-col items-center justify-center gap-[18px] text-center text-[14.5px]"
+          style="color: var(--tf-text-secondary)"
+        >
+          <div
+            class="line-check-spinner h-10 w-10 rounded-full"
+            style="border: 4px solid var(--tf-border); border-top-color: var(--tf-primary-light)"
+          ></div>
+          <p>กำลังตรวจสอบสิทธิ์เข้าใช้งานผ่าน LINE...</p>
+        </div>
+      } @else if (submittedTicket(); as ticket) {
+        <!-- ================= หน้าจอ "ส่งสำเร็จ" ================= -->
+        <div class="card animate-fade p-[48px_28px] text-center">
+          <div
+            class="mx-auto mb-3.5 flex h-16 w-16 items-center justify-center rounded-full"
+            [style.background]="ticket.is_duplicate ? 'var(--tf-primary-soft)' : 'var(--tf-success-soft, rgba(52,211,153,0.14))'"
+            [style.color]="ticket.is_duplicate ? 'var(--tf-primary-light)' : 'var(--tf-success, #34d399)'"
+          >
+            <app-icon [name]="ticket.is_duplicate ? 'info' : 'check-circle'" [size]="32" />
+          </div>
+          <h2 class="mb-2 text-[22px] font-extrabold" style="color: var(--tf-text)">
+            {{ ticket.is_duplicate ? 'พบตั๋วเดิมของคุณอยู่แล้ว' : 'ส่งเรื่องเรียบร้อยแล้ว!' }}
+          </h2>
+          <p
+            class="mx-auto mb-[26px] max-w-[380px] text-sm leading-relaxed"
+            style="color: var(--tf-text-secondary)"
+          >
+            {{
+              ticket.is_duplicate
+                ? 'คุณเคยแจ้งปัญหานี้ไว้แล้วและยังไม่ปิดงาน ระบบเลยไม่สร้างตั๋วใหม่ซ้ำให้ ใช้เลขตั๋วเดิมด้านล่างติดตามได้เลย'
+                : 'เจ้าหน้าที่ได้รับเรื่องของคุณแล้ว จดเลขที่ตั๋วนี้ไว้เพื่อติดตามสถานะ'
+            }}
+          </p>
+
+          <div
+            class="mb-7 inline-flex flex-col gap-1 rounded-[18px] p-[16px_32px]"
+            style="
+              background: var(--tf-surface-raised);
+              border: 1px solid var(--tf-border-strong);
+            "
+          >
+            <span class="text-xs" style="color: var(--tf-text-secondary)">เลขที่ตั๋ว</span>
+            <span
+              class="text-[26px] font-extrabold tracking-wide"
+              style="
+                font-family: 'Courier New', monospace;
+                background: linear-gradient(135deg, var(--tf-primary), var(--tf-primary-light));
+                -webkit-background-clip: text;
+                background-clip: text;
+                color: transparent;
+              "
+              >{{ ticket.ticket_no }}</span
+            >
+          </div>
+
+          <div class="mx-auto flex max-w-[320px] flex-col gap-3">
+            <button type="button" class="btn-submit !mt-0" (click)="trackSubmittedTicket()">
+              <app-icon name="search" [size]="18" /> ดูสถานะตอนนี้
+            </button>
+            <button type="button" class="btn-toggle-more !mt-0 flex items-center justify-center gap-2" (click)="startNewTicket()">
+              <app-icon name="edit" [size]="16" /> แจ้งปัญหาใหม่อีกครั้ง
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="card">
+          <p class="mb-[22px] text-sm leading-relaxed" style="color: var(--tf-text-secondary)">
+            กรอกข้อมูลด้านล่างให้ครบ แล้วกดปุ่ม "ส่งข้อมูล" ด้านล่างสุดได้เลยครับ
+          </p>
+
+          <!-- Progress indicator: บอกว่ากรอกผ่านไปกี่ขั้นจาก step-num 1-5 ที่มีในฟอร์ม -->
+          <div class="mb-2 text-right text-xs" style="color: var(--tf-text-secondary)">
+            ขั้นตอนที่กรอกแล้ว {{ completedStepCount }} / {{ totalSteps }}
+          </div>
+          <div class="mb-[18px] flex items-center gap-1.5">
+            @for (i of [1, 2, 3, 4, 5]; track i) {
+              <div
+                class="h-1.5 flex-1 rounded-full transition-colors duration-200"
+                [style.background]="
+                  i <= completedStepCount
+                    ? 'linear-gradient(135deg, var(--tf-primary), var(--tf-primary-light))'
+                    : 'var(--tf-border)'
+                "
+              ></div>
+            }
+          </div>
+
+          <form [formGroup]="ticketForm" (ngSubmit)="onSubmit()">
+            <div
+              class="form-grid grid grid-cols-1 gap-[22px] [@media(min-width:640px)]:grid-cols-2"
+            >
+              <div
+                class="form-group flex flex-col gap-2.5 [@media(min-width:640px)]:col-span-2"
+                #fullNameField
+              >
+                <label class="text-[15px] font-semibold" style="color: var(--tf-text)"
+                  ><span class="step-num">1</span> ชื่อผู้แจ้ง *</label
+                >
+
+                @if (liffService.profile(); as profile) {
+                  <div
+                    class="flex w-fit items-center gap-2 rounded-full px-3.5 py-1.5 text-[12.5px]"
+                    style="color: var(--tf-text-secondary); background: var(--tf-primary-soft)"
+                  >
+                    @if (profile.pictureUrl) {
+                      <img
+                        [src]="profile.pictureUrl"
+                        alt="LINE profile"
+                        class="h-[22px] w-[22px] rounded-full object-cover"
+                      />
+                    }
+                    <span>ดึงชื่อจาก LINE อัตโนมัติ (แก้ไขไม่ได้)</span>
+                  </div>
+
+                  <div
+                    class="rounded-xl p-[12px_14px] text-[15px] font-semibold"
+                    style="
+                      border: 2px solid var(--tf-border);
+                      background: var(--tf-surface-raised);
+                      color: var(--tf-text);
+                    "
+                  >
+                    {{ profile.displayName }}
+                  </div>
+                  <input
+                    type="text"
+                    class="name-input"
+                    formControlName="full_name"
+                    [attr.disabled]="true"
+                    hidden
+                  />
+                } @else {
+                  <input
+                    type="text"
+                    class="name-input"
+                    formControlName="full_name"
+                    placeholder="พิมพ์ชื่อ-นามสกุลของคุณที่นี่"
+                    [class.invalid]="
+                      ticketForm.get('full_name')?.touched && ticketForm.get('full_name')?.invalid
+                    "
+                  />
+                  @if (ticketForm.get('full_name')?.touched && ticketForm.get('full_name')?.invalid) {
+                    <small class="field-error-text"
+                      >กรุณากรอกชื่อ-นามสกุล อย่างน้อย 3 ตัวอักษร</small
+                    >
+                  }
+                }
+              </div>
+
+              <div
+                class="form-group flex flex-col gap-2.5 [@media(min-width:640px)]:col-span-2"
+                #departmentField
+              >
+                <label class="text-[15px] font-semibold" style="color: var(--tf-text)"
+                  ><span class="step-num">2</span> แผนกของผู้แจ้ง *</label
+                >
+
+                <div
+                  class="department-grid grid gap-3 [@media(max-width:480px)]:!grid-cols-2 [@media(max-width:480px)]:gap-2.5"
+                  style="grid-template-columns: repeat(auto-fill, minmax(104px, 1fr))"
+                  *ngIf="!isLoadingDepartments()"
+                >
+                  <button
+                    type="button"
+                    class="department-btn"
+                    *ngFor="let dept of departments()"
+                    [class.selected]="isDepartmentSelected(dept.department_id)"
+                    [class.invalid-outline]="
+                      ticketForm.get('department_id')?.touched &&
+                      ticketForm.get('department_id')?.invalid
+                    "
+                    (click)="selectDepartment(dept.department_id)"
+                  >
+                    <app-icon [name]="departmentIcon(dept)" [size]="24" />
+                    <span class="block">{{ dept.department_name_th }}</span>
+                  </button>
+                </div>
+
+                <!-- แยกออกจากกริดปุ่มแผนก - โชว์เฉพาะตอนเลือกแผนก "อื่นๆ (โปรดระบุ)" เท่านั้น -->
+                @if (isOtherDepartmentSelected) {
+                  <div class="animate-fade mt-3.5 flex flex-col gap-1.5">
+                    <label
+                      for="custom_department_note"
+                      class="text-[13px] font-semibold"
+                      style="color: var(--tf-text-secondary)"
+                      >พิมพ์ชื่อแผนกที่ต้องการ *</label
+                    >
+                    <input
+                      id="custom_department_note"
+                      type="text"
+                      formControlName="custom_department_note"
+                      placeholder="เช่น ฝ่ายการตลาด, คลังสินค้า"
+                      [class.invalid]="
+                        ticketForm.get('custom_department_note')?.touched &&
+                        ticketForm.get('custom_department_note')?.invalid
+                      "
+                    />
+                    @if (
+                      ticketForm.get('custom_department_note')?.touched &&
+                      ticketForm.get('custom_department_note')?.invalid
+                    ) {
+                      <small class="field-error-text">กรุณาพิมพ์ชื่อแผนกที่ต้องการ</small>
+                    }
+                  </div>
+                }
+
+                @if (
+                  ticketForm.get('department_id')?.touched && ticketForm.get('department_id')?.invalid
+                ) {
+                  <small class="field-error-text">กรุณาเลือกแผนกของผู้แจ้ง</small>
+                }
+
+                <div
+                  class="col-span-full flex items-center justify-center gap-2 rounded-2xl p-6 text-center text-sm"
+                  style="color: var(--tf-text-secondary); border: 1px solid var(--tf-border)"
+                  *ngIf="isLoadingDepartments()"
+                >
+                  <app-icon name="loader" [size]="16" class="icon-spin" /> กำลังโหลดรายชื่อแผนก...
+                </div>
+
+                <small
+                  class="text-[12.5px] leading-relaxed"
+                  style="color: var(--tf-text-secondary)"
+                  *ngIf="!isLoadingDepartments() && departments().length === 0"
+                >
+                  ยังไม่มีแผนกในระบบตอนนี้ - กรุณาติดต่อผู้ดูแลระบบ
+                </small>
+              </div>
+
+              <div class="form-group flex flex-col gap-2.5 [@media(min-width:640px)]:col-span-2">
+                <label class="text-[15px] font-semibold" style="color: var(--tf-text)">
+                  สถานที่ / บริเวณที่เกิดปัญหา *
+                </label>
+                <input
+                  type="text"
+                  formControlName="location"
+                  maxlength="200"
+                  placeholder="เช่น โต๊ะทำงานชั้น 3 หรือห้องประชุมใหญ่"
+                  [class.invalid]="ticketForm.get('location')?.touched && ticketForm.get('location')?.invalid"
+                />
+                @if (ticketForm.get('location')?.touched && ticketForm.get('location')?.invalid) {
+                  <small class="field-error-text">กรุณาระบุสถานที่ / บริเวณที่เกิดปัญหา</small>
+                }
+              </div>
+
+              <!-- หัวข้อสรุปปัญหา - ย้ายมาอยู่ต่อจากแผนก/อาการ เพราะเป็นข้อมูลชุดเดียวกัน -->
+              <div
+                class="form-group flex flex-col gap-2.5 [@media(min-width:640px)]:col-span-2"
+                #subjectField
+              >
+                <label class="text-[15px] font-semibold" style="color: var(--tf-text)"
+                  ><span class="step-num">3</span> หัวข้อสรุปรายการสั้นๆ *</label
+                >
+                <textarea
+                  class="subject-summary"
+                  formControlName="subject"
+                  (input)="onSubjectInput()"
+                  placeholder="เช่น เน็ตดับ, โปรแกรมค้าง"
+                  rows="2"
+                  maxlength="300"
+                  [class.invalid]="
+                    ticketForm.get('subject')?.touched && ticketForm.get('subject')?.invalid
+                  "
+                ></textarea>
+                @if (ticketForm.get('subject')?.touched && ticketForm.get('subject')?.invalid) {
+                  <small class="field-error-text">กรุณากรอกหัวข้อสรุปรายการ</small>
+                }
+              </div>
+
+              <div
+                class="form-group flex flex-col gap-2.5 [@media(min-width:640px)]:col-span-2"
+                #contactField
+              >
+                <label class="text-[15px] font-semibold" style="color: var(--tf-text)"
+                  ><span class="step-num">4</span> ช่องทางติดต่อกลับ *</label
+                >
+
+                <small
+                  class="flex items-center gap-1.5 text-[13.5px] leading-relaxed"
+                  style="color: var(--tf-text-secondary) !important"
+                >
+                  <app-icon name="phone" [size]="13" /> กรุณากรอกเบอร์โทรหรือ LINE ID ที่ติดต่อได้จริง
+                </small>
+
+                <input
+                  type="text"
+                  formControlName="contact"
+                  placeholder="เช่น 08X-XXX-XXXX หรือ LINE ID ของคุณ"
+                  [class.invalid]="
+                    ticketForm.get('contact')?.touched && ticketForm.get('contact')?.invalid
+                  "
+                />
+                @if (ticketForm.get('contact')?.touched && ticketForm.get('contact')?.invalid) {
+                  <small class="field-error-text">กรุณากรอกช่องทางติดต่อกลับ</small>
+                }
+              </div>
+
+              <div
+                class="form-group flex flex-col gap-2.5 [@media(min-width:640px)]:col-span-2"
+                #priorityField
+              >
+                <label class="text-[15px] font-semibold" style="color: var(--tf-text)"
+                  ><span class="step-num">5</span> ระดับความเร่งด่วน *</label
+                >
+                <div class="priority-radio-group grid grid-cols-2 gap-2.5">
+                  <label
+                    class="priority-btn low"
+                    [class.selected]="ticketForm.get('priority')?.value === 'normal'"
+                  >
+                    <input type="radio" formControlName="priority" value="normal" />
+                    <app-icon name="dot" [size]="16" style="color: #34d399" /> ปกติ
+                    <small class="priority-btn-desc">ยังใช้งานได้ ไม่กระทบงานเร่งด่วน</small>
+                  </label>
+                  <label
+                    class="priority-btn high"
+                    [class.selected]="ticketForm.get('priority')?.value === 'urgent'"
+                  >
+                    <input type="radio" formControlName="priority" value="urgent" />
+                    <app-icon name="dot" [size]="16" style="color: #f87171" /> เร่งด่วน
+                    <small class="priority-btn-desc"
+                      >ใช้งานไม่ได้เลย หรือกระทบงานที่ต้องรีบแก้</small
+                    >
+                  </label>
+                </div>
+
+                @if (isUrgent) {
+                  <textarea
+                    class="urgent-detail-box"
+                    formControlName="urgent_detail"
+                    rows="2"
+                    maxlength="1000"
+                    placeholder="ระบุเหตุผลที่เร่งด่วน เช่น กระทบงานลูกค้า / ใช้งานไม่ได้ทั้งแผนก"
+                    [class.invalid]="
+                      ticketForm.get('urgent_detail')?.touched &&
+                      ticketForm.get('urgent_detail')?.invalid
+                    "
+                  ></textarea>
+
+                  <!-- ฟิลด์เฉพาะตอนเลือก "เร่งด่วน" เท่านั้น: ระดับผลกระทบ (บังคับ) -->
+                  <label
+                    class="mb-2 mt-3.5 block text-sm font-semibold"
+                    style="color: var(--tf-text)"
+                  >
+                    ปัญหานี้กระทบใครบ้าง? <span style="color: #f87171">*</span>
+                  </label>
+                  <div
+                    class="grid gap-2.5"
+                    style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr))"
+                  >
+                    @for (level of impactLevelOptions; track level) {
+                      <button
+                        type="button"
+                        class="impact-level-btn"
+                        [class.selected]="ticketForm.get('impact_level')?.value === level"
+                        [class.invalid-outline]="
+                          ticketForm.get('impact_level')?.touched &&
+                          ticketForm.get('impact_level')?.invalid
+                        "
+                        (click)="selectImpactLevel(level)"
+                      >
+                        <span class="text-[14.5px] font-bold">{{ impactLevelLabels[level] }}</span>
+                        <small class="text-[11.5px] font-medium opacity-80">{{
+                          impactLevelHints[level]
+                        }}</small>
+                      </button>
+                    }
+                  </div>
+
+                  <!-- ฟิลด์เฉพาะตอนเลือก "เร่งด่วน" เท่านั้น: กรอบเวลา (ไม่บังคับ) + เบอร์โทรติดต่อด่วน (บังคับ) -->
+                  <div
+                    class="mt-3.5 grid gap-3.5"
+                    style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))"
+                  >
+                    <div class="form-group flex flex-col gap-2.5">
+                      <label class="text-[15px] font-semibold" style="color: var(--tf-text)"
+                        >กำหนดวันที่ต้องการให้เสร็จ (ถ้ามี)</label
+                      >
+                      <input
+                        type="date"
+                        formControlName="deadline_date"
+                        [min]="minDeadlineDate"
+                        class="deadline-date-input"
+                      />
+                    </div>
+                    <div class="form-group flex flex-col gap-2.5">
+                      <label class="text-[15px] font-semibold" style="color: var(--tf-text)"
+                        >เบอร์โทรที่ติดต่อได้เดี๋ยวนี้ (สำหรับเคสเร่งด่วนเท่านั้น) *</label
+                      >
+                      <input
+                        type="text"
+                        formControlName="urgent_phone"
+                        maxlength="50"
+                        placeholder="089-123-XXXX"
+                        [class.invalid]="
+                          ticketForm.get('urgent_phone')?.touched &&
+                          ticketForm.get('urgent_phone')?.invalid
+                        "
+                      />
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div
+              class="animate-fade mt-3.5 rounded-2xl p-[4px_18px_18px]"
+              style="border: 1px solid var(--tf-border); background: rgba(148, 158, 199, 0.03)"
+            >
+                <div class="form-group mt-[18px] flex flex-col gap-2.5">
+                  <label class="text-[15px] font-semibold" style="color: var(--tf-text)"
+                    >รายละเอียดเพิ่มเติม หรือข้อความ Error ที่ปรากฏ</label
+                  >
+                  <textarea
+                    formControlName="description"
+                    rows="4"
+                    maxlength="2000"
+                    placeholder="ระบุรายละเอียดเพิ่มเติมเพื่อความรวดเร็วในการประเมินอาการ"
+                  ></textarea>
+                </div>
+
+                <div class="form-group mt-[18px] flex flex-col gap-2.5">
+                  <label class="text-[15px] font-semibold" style="color: var(--tf-text)"
+                    >แนบรูปภาพประกอบ (หากไม่ต้องการแนบรูปกรุณาเว้นว่าง)</label
+                  >
+                  <div class="upload-zone" (click)="fileInput.click()">
+                    <input
+                      type="file"
+                      #fileInput
+                      class="hidden"
+                      multiple
+                      accept="image/*"
+                      (change)="onFileSelected($event)"
+                    />
+                    <div>
+                      <app-icon name="camera" [size]="30" class="mx-auto" style="color: var(--tf-text-secondary)" />
+                      <p
+                        class="m-0 mb-1 mt-2.5 text-[15px] font-semibold"
+                        style="color: var(--tf-text)"
+                      >
+                        คลิกเพื่อเลือกรูปภาพ
+                      </p>
+                      <small class="text-[12.5px]" style="color: var(--tf-text-secondary)"
+                        >รองรับไฟล์รูปภาพขนาดไม่เกิน 5MB สูงสุด 5 รูป</small
+                      >
+                    </div>
+                  </div>
+
+                  <div class="mt-4 flex flex-wrap gap-2.5" *ngIf="attachedImages().length > 0">
+                    <div class="preview-item" *ngFor="let img of attachedImages(); let i = index">
+                      <img [src]="img.preview" alt="Preview" class="h-full w-full object-cover" />
+                      <button type="button" class="btn-remove" (click)="removeImage(i)">✕</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            <button type="submit" class="btn-submit" [disabled]="isSubmitting()">
+              <app-icon [name]="isSubmitting() ? 'loader' : 'send'" [size]="18" [class.icon-spin]="isSubmitting()" />
+              {{ isSubmitting() ? 'กำลังบันทึกข้อมูลเข้าสู่ระบบ...' : 'ยืนยันส่งข้อมูลแจ้งปัญหา' }}
+            </button>
+          </form>
+        </div>
+      }
+    </main>
+
+    <!-- ================= TAB 2: หน้าติดตามสถานะเคส ================= -->
+    <main *ngIf="activeTab() === 'track'" class="tab-content animate-fade">
+      <!-- ปุ่ม bubble ลอย: ยุบเก็บเป็นปุ่มเล็กๆ ตอนปกติ ไม่รกหน้าจอ กดแล้วค่อยกางแผงดูรายละเอียด
+           โชว์ว่าตอนนี้มีเจ้าหน้าที่กำลังทำงานอยู่จริง (ภาพรวมทั้งระบบ ไม่ใช่ตั๋วของผู้แจ้งคนนี้เอง)
+           ก็อปมาจากแท็บ "แจ้งปัญหาใหม่" - ใช้ signal ชุดเดียวกัน (activityFeedCount/activityFeedAdmins
+           โหลด/poll ไม่ผูกกับแท็บใดแท็บหนึ่งอยู่แล้ว) -->
+      @if (activityFeedCount() > 0) {
+        <div class="activity-feed-wrapper">
+          @if (isActivityFeedOpen()) {
+            <div class="activity-feed-backdrop" (click)="toggleActivityFeed()"></div>
+            <div class="activity-feed-panel animate-fade">
+              <div class="activity-feed-panel-header">
+                <strong class="flex items-center gap-2"><app-icon name="user" [size]="15" /> กำลังดำเนินการอยู่ {{ activityFeedCount() }} เคส</strong>
+                <button type="button" class="activity-feed-close" (click)="toggleActivityFeed()" aria-label="ปิด">✕</button>
+              </div>
+              <div class="activity-feed-panel-list">
+                @for (admin of activityFeedAdmins(); track admin.assignee_name) {
+                  <div class="activity-feed-admin-row">
+                    <span class="activity-feed-admin-name flex items-center gap-1.5"><app-icon name="user" [size]="13" /> {{ admin.assignee_name }}</span>
+                    <span class="activity-feed-admin-tickets">
+                      @for (no of admin.ticket_nos; track no) {
+                        <span class="activity-feed-ticket-chip">{{ no }}</span>
+                      }
+                    </span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+          <button type="button" class="activity-feed-bubble animate-fade" (click)="toggleActivityFeed()">
+            <span class="activity-feed-dot"></span>
+            <span>กำลังดูแล {{ activityFeedCount() }} เคส</span>
+            <span class="activity-feed-chevron">›</span>
+          </button>
+        </div>
+      }
+
+      <div class="mb-[22px]">
+        <div class="flex flex-col gap-2.5 [@media(min-width:480px)]:flex-row">
+          <input
+            type="text"
+            [(ngModel)]="searchKeyword"
+            (ngModelChange)="onSearchInputChange()"
+            (keyup.enter)="onSearch(searchKeyword)"
+            [placeholder]="
+              liffService.isLoggedIn()
+                ? 'พิมพ์ค้นหา หรือกดค้นหาเลย (ว่างไว้ = ดูตั๋วทั้งหมดของคุณ)'
+                : 'พิมพ์ค้นหาด้วยรหัส Ticket, ชื่อผู้แจ้ง หรือหัวข้อรายการ...'
+            "
+            class="min-h-[52px] flex-1 rounded-2xl p-[16px_18px] text-base"
+          />
+          <button
+            (click)="onSearch(searchKeyword)"
+            class="flex min-h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-2xl border-none p-[0_26px] text-[15px] font-bold text-white [@media(max-width:480px)]:w-full"
+            style="background: var(--tf-primary)"
+          >
+            <app-icon [name]="isSearching() ? 'loader' : 'search'" [size]="17" [class.icon-spin]="isSearching()" />
+            {{ isSearching() ? 'ค้นหา...' : 'ค้นหา' }}
+          </button>
+        </div>
+      </div>
+
+      <div
+        class="mb-[18px] flex flex-wrap items-center gap-2 text-[13.5px]"
+        style="color: var(--tf-text-secondary)"
+        *ngIf="searchResultTickets().length > 0"
+      >
+        <span>ตัวกรองสถานะ:</span>
+        <button
+          *ngFor="let opt of statusFilterOptions"
+          class="filter-btn rounded-full text-[13px] font-medium"
+          [class.filter-active]="statusFilter() === opt.value"
+          [style]="
+            statusFilter() === opt.value
+              ? 'background: var(--tf-primary); border-color: transparent; color: white;'
+              : 'background: var(--tf-surface); border: 1.5px solid var(--tf-border); color: var(--tf-text-secondary);'
+          "
+          (click)="statusFilter.set(opt.value)"
+        >
+          {{ opt.label }}
+        </button>
+      </div>
+
+      <div *ngIf="filteredTickets.length > 0; else noData">
+        <div
+          class="mb-4 rounded-[20px] p-[22px] transition-transform duration-150 hover:[transform:translateY(-2px)]"
+          style="
+            background: var(--tf-surface);
+            border: 1px solid var(--tf-border);
+            border-left: 4px solid var(--tf-primary-light);
+          "
+          *ngFor="let ticket of filteredTickets"
+        >
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="id-badge">{{ ticket.ticket_no }}</span>
+              <span class="status-chip" [ngClass]="'status-' + ticket.status">
+                {{ statusLabels[ticket.status] }}
+              </span>
+            </div>
+            <span class="priority-pill" [ngClass]="ticket.priority">
+              {{ priorityLabels[ticket.priority] }}
+            </span>
+          </div>
+
+          <h3 class="mb-1.5 text-[17px]" style="color: var(--tf-text)">{{ displayTrackingSubject(ticket) }}</h3>
+          <div class="tracking-symptoms" *ngIf="ticket.selected_symptoms?.length">
+            <span class="tracking-symptom" *ngFor="let symptom of ticket.selected_symptoms; let i = index">
+              <span class="tracking-symptom-index">{{ i + 1 }}</span>{{ symptom }}
+            </span>
+          </div>
+          <p
+            class="mb-3 text-sm leading-relaxed"
+            style="color: var(--tf-text-secondary)"
+            *ngIf="ticket.description"
+          >
+            {{ ticket.description }}
+          </p>
+
+          <div
+            class="mt-[15px] grid grid-cols-1 gap-2.5 rounded-2xl p-3.5 text-[13.5px] [@media(min-width:400px)]:grid-cols-2"
+            style="background: var(--tf-surface-raised)"
+          >
+            <!-- ผู้แจ้ง/ติดต่อ โชว์เฉพาะตั๋วของผู้ค้นเอง (full_name/contact เป็น null ถ้าไม่ใช่ตั๋วตัวเอง -
+                 backend ตัดข้อมูลส่วนตัวของคนอื่นออกให้แล้ว กันคนแปลกหน้าเห็นชื่อ-เบอร์ของผู้แจ้งคนอื่น) -->
+            <div *ngIf="ticket.full_name">
+              <small class="block" style="color: var(--tf-text-secondary)">ผู้แจ้ง:</small>
+              <span style="color: var(--tf-text)">{{ ticket.full_name }}</span>
+            </div>
+            <div>
+              <small class="block" style="color: var(--tf-text-secondary)">แผนก:</small>
+              <span style="color: var(--tf-text)">{{ ticket.department.department_name_th }}</span>
+            </div>
+            <div *ngIf="ticket.custom_department_note">
+              <small class="block" style="color: var(--tf-text-secondary)"
+                >ชื่อแผนกที่ระบุเอง:</small
+              >
+              <span style="color: var(--tf-text)">{{ ticket.custom_department_note }}</span>
+            </div>
+            <div *ngIf="ticket.contact">
+              <small class="block" style="color: var(--tf-text-secondary)">ติดต่อ:</small>
+              <span style="color: var(--tf-text)">{{ ticket.contact }}</span>
+            </div>
+            <div>
+              <small class="block" style="color: var(--tf-text-secondary)">วันที่แจ้ง:</small>
+              <span style="color: var(--tf-text)">{{
+                ticket.created_at | date: 'd MMM yyyy, HH:mm'
+              }}</span>
+            </div>
+          </div>
+          <p
+            *ngIf="!ticket.is_own_ticket"
+            class="mt-2.5 flex items-center gap-1.5 text-[13px]"
+            style="color: var(--tf-text-secondary)"
+          >
+            <app-icon name="lock" [size]="12" /> ซ่อนข้อมูลผู้แจ้ง/ช่องทางติดต่อ เนื่องจากไม่ใช่ตั๋วของคุณ
+          </p>
+
+          <!-- แบนเนอร์ "กำลังดำเนินการอยู่" - ให้ผู้แจ้งเห็นชัดว่ามีเจ้าหน้าที่กำลังทำงานอยู่จริง
+               กันเข้าใจผิดว่าตั๋วถูกปล่อยทิ้งไว้เฉยๆ ไม่มีใครสนใจ (โชว์เฉพาะตอนยังไม่ปิดงาน/รอยืนยัน) -->
+          <div
+            class="mt-4 flex items-start justify-between gap-2.5 rounded-2xl p-3.5 text-sm leading-relaxed"
+            [style]="
+              ticket.assignee_name
+                ? 'background: rgba(52, 211, 153, 0.14); border: 1.5px solid rgba(52, 211, 153, 0.35); color: #d1fae5;'
+                : 'background: rgba(251, 191, 36, 0.16); border: 1.5px solid rgba(251, 191, 36, 0.4); color: #fef3c7;'
+            "
+            *ngIf="ticket.status !== 'closed' && ticket.status !== 'pending_confirmation'"
+          >
+            <div class="flex items-start gap-2.5">
+              <app-icon [name]="ticket.assignee_name ? 'user' : 'clock'" [size]="18" class="mt-0.5" />
+              <span>
+                <strong *ngIf="ticket.assignee_name" style="color: #6ee7b7">เจ้าหน้าที่ {{ ticket.assignee_name }} กำลังดำเนินการเรื่องนี้อยู่</strong>
+                <strong *ngIf="!ticket.assignee_name" style="color: #fcd34d">เรื่องนี้อยู่ในคิวรอเจ้าหน้าที่กดรับเรื่อง</strong>
+                <span class="mt-0.5 block text-[13px] opacity-85">
+                  อัปเดตล่าสุด {{ ticket.updated_at | date: 'd MMM yyyy, HH:mm' }} น.
+                </span>
+              </span>
+            </div>
+
+            <!-- ปุ่มแชทกับเจ้าหน้าที่ - โชว์เฉพาะตั๋วของตัวเอง + มีคนรับเคสแล้ว (ยังไม่มี assignee = ยังแชทไม่ได้)
+                 วางต่อท้ายแบนเนอร์สถานะแถวนี้เลย ให้เห็นเป็นชุดเดียวกับสถานะปัจจุบันของตั๋ว -->
+            <button
+              type="button"
+              *ngIf="ticket.is_own_ticket && ticket.has_assignee"
+              class="relative flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[12.5px] font-semibold"
+              style="background: rgba(0, 0, 0, 0.18); border: 1px solid rgba(255, 255, 255, 0.18); color: inherit"
+              (click)="openFloatingChat(ticket.ticket_id); $event.stopPropagation()"
+            >
+              <app-icon name="message-circle" [size]="14" /> แชท
+              <span
+                *ngIf="ticketChatUnreadCount() > 0 && openChatTicketId() !== ticket.ticket_id"
+                class="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
+                style="background: var(--tf-danger, #ef4444)"
+                >{{ ticketChatUnreadCount() }}</span
+              >
+            </button>
+          </div>
+
+          <div
+            class="mt-4 rounded-r-xl p-3.5 text-sm leading-relaxed"
+            style="
+              background: rgba(99, 102, 241, 0.12);
+              border-left: 4px solid var(--tf-primary-light);
+              color: var(--tf-text);
+            "
+            *ngIf="ticket.resolution_note"
+          >
+            <strong class="flex items-center gap-2"><app-icon name="megaphone" [size]="15" /> บันทึกความคืบหน้าจากช่าง:</strong>
+            <p>{{ ticket.resolution_note }}</p>
+          </div>
+
+          <div
+            class="resolution-card mt-[18px] rounded-2xl p-[26px_20px] text-center"
+            *ngIf="ticket.status === 'pending_confirmation'"
+          >
+            <div class="resolution-card-icon"><app-icon name="check" [size]="20" /></div>
+            <h4 class="mb-1.5 text-[16px] font-bold" style="color: var(--tf-text)">
+              แก้ไขปัญหาเสร็จแล้ว
+            </h4>
+
+            <ng-container *ngIf="ticket.is_own_ticket; else notOwnerNotice">
+              <p
+                class="mx-auto mb-[18px] max-w-[320px] text-[13.5px] leading-relaxed"
+                style="color: var(--tf-text-secondary)"
+              >
+                ช่างไอทีแจ้งว่าดำเนินการเสร็จสิ้นแล้ว รบกวนยืนยันว่าปัญหาของคุณหายดีหรือยัง
+              </p>
+              <button
+                type="button"
+                class="btn-confirm-resolution"
+                [disabled]="confirmingTicketId() === ticket.ticket_id"
+                (click)="confirmTicketResolution(ticket.ticket_id)"
+              >
+                <span class="flex items-center gap-2" *ngIf="confirmingTicketId() !== ticket.ticket_id"><app-icon name="check" [size]="16" /> ยืนยันว่าแก้ไขแล้ว</span>
+                <span class="flex items-center gap-2" *ngIf="confirmingTicketId() === ticket.ticket_id"><app-icon name="loader" [size]="16" class="icon-spin" /> กำลังยืนยัน...</span>
+              </button>
+
+              <div class="resolution-secondary-actions">
+                <a
+                  class="btn-contact-admin"
+                  [href]="lineGroupUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <app-icon name="alert-triangle" [size]="16" /> ยังไม่ถูกแก้ไข
+                </a>
+                <small class="resolution-secondary-hint"><app-icon name="message-circle" [size]="13" /> จะพาไปยังกลุ่ม LINE ติดต่อแอดมิน</small>
+              </div>
+            </ng-container>
+
+            <!-- ตั๋วของคนอื่น (ไม่ใช่ผู้แจ้งตัวจริงที่ login LINE อยู่ตอนนี้) - โชว์แค่สถานะ กดยืนยันแทนไม่ได้ -->
+            <ng-template #notOwnerNotice>
+              <p
+                class="mx-auto max-w-[320px] text-[13.5px] leading-relaxed"
+                style="color: var(--tf-text-secondary)"
+              >
+                ช่างไอทีแจ้งว่าดำเนินการเสร็จสิ้นแล้ว รอผู้แจ้งตั๋วนี้ยืนยันด้วยบัญชี LINE ของตัวเอง
+              </p>
+            </ng-template>
+          </div>
+
+        </div>
+      </div>
+
+      <ng-template #noData>
+        <div class="flex flex-col items-center gap-2.5 p-[50px_20px] text-center text-[15px]" style="color: var(--tf-text-secondary)">
+          <p class="flex items-center gap-2" *ngIf="isSearching()"><app-icon name="loader" [size]="18" class="icon-spin" /> กำลังค้นหา...</p>
+          <ng-container *ngIf="!isSearching()">
+            <app-icon [name]="hasSearched() ? 'search' : 'info'" [size]="28" />
+            <p *ngIf="hasSearched()">ไม่พบประวัติข้อมูลทิคเก็ตที่คุณค้นหาในขณะนี้</p>
+            <p *ngIf="!hasSearched() && liffService.isLoggedIn()">
+              พิมพ์คำค้นหา หรือกดปุ่ม "ค้นหา" เลยโดยไม่พิมพ์อะไร เพื่อดูตั๋วทั้งหมดที่คุณเคยแจ้งไว้
+            </p>
+            <p *ngIf="!hasSearched() && !liffService.isLoggedIn()">พิมพ์คำค้นหาเพื่อดูสถานะตั๋วของคุณ</p>
+          </ng-container>
+        </div>
+      </ng-template>
+    </main>
+  </div>
+
+  <!-- ================= Chat Head แบบลอยอิสระ (ไม่ผูกกับการ์ดตั๋วในหน้า) =================
+       กดปุ่มแชทจากการ์ดตั๋วใบไหนก็ตาม จะเปิดหน้าต่างนี้ลอยทับมุมขวาล่างของจอเสมอ ปิดแล้วเปิดตั๋วใบอื่น
+       ก็ยังใช้หน้าต่างเดียวกันนี้ (สลับ ticket_id ที่ผูกอยู่ข้างใน) ไม่ได้ฝังอยู่ใน div ของการ์ดอีกต่อไป -->
+  @if (openChatTicketId(); as chatTicketId) {
+    <div class="chat-float-overlay" (click)="closeFloatingChat()">
+      <div class="chat-float-window" (click)="$event.stopPropagation()">
+        <div class="chat-sheet-handle" aria-hidden="true"></div>
+        <div class="chat-float-header">
+          <div class="chat-float-heading">
+            <span class="chat-float-title flex items-center gap-2">
+              <app-icon name="message-circle" [size]="16" /> แชทกับเจ้าหน้าที่
+            </span>
+            <small class="chat-float-subtitle"><i></i> ห้องสนทนาของฉัน</small>
+            @if (chattableTickets().length > 1) {
+              <div class="chat-ticket-picker">
+                <button type="button" class="chat-ticket-picker-button" (click)="toggleChatTicketPicker()" [attr.aria-expanded]="isChatTicketPickerOpen()">
+                  <span>{{ openChatTicketNo() }}</span><app-icon name="chevron-down" [size]="14" />
+                </button>
+                @if (isChatTicketPickerOpen()) {
+                  <div class="chat-ticket-menu">
+                    <div class="chat-ticket-menu-label">เลือกตั๋วที่จะสนทนา</div>
+                    @for (chatTicket of chattableTickets(); track chatTicket.ticket_id) {
+                      <button type="button" class="chat-ticket-option" [class.selected]="chatTicket.ticket_id === chatTicketId" (click)="chooseChatTicket(chatTicket.ticket_id)">
+                        <strong>{{ chatTicket.ticket_no }}</strong><span>{{ chatTicket.subject }}</span>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            } @else {
+              <small class="chat-float-ticket">{{ openChatTicketNo() }} · ทีมเจ้าหน้าที่</small>
+            }
+          </div>
+          <button type="button" class="chat-float-close" (click)="closeFloatingChat()" aria-label="ปิดแชท">✕</button>
+        </div>
+
+        @if (openChatTicketStatus() === 'closed') {
+          <p class="chat-closed-hint flex items-center justify-center gap-1.5">
+            <app-icon name="lock" [size]="13" /> ตั๋วนี้ปิดงานแล้ว ดูประวัติแชทย้อนหลังได้ แต่ส่งข้อความใหม่ไม่ได้
+          </p>
+        }
+
+        <div class="chat-float-messages" #ticketChatMessagesEl>
+          @if (isLoadingChat()) {
+            <p class="chat-empty-hint flex items-center justify-center gap-2"><app-icon name="loader" [size]="15" class="icon-spin" /> กำลังโหลด...</p>
+          } @else if (ticketChatMessages().length === 0) {
+            @if (openChatTicketStatus() === 'closed') {
+              <p class="chat-empty-hint">ยังไม่มีประวัติการสนทนาในตั๋วนี้</p>
+            } @else {
+              <p class="chat-empty-hint">ยังไม่มีข้อความ เริ่มพิมพ์ทักทายเจ้าหน้าที่ได้เลย</p>
+            }
+          } @else {
+            @for (m of ticketChatMessages(); track m.ticket_message_id) {
+              <div class="chat-bubble" [ngClass]="m.sender_type === 'reporter' ? 'chat-bubble-mine' : 'chat-bubble-theirs'">
+                <small class="chat-message-sender">{{ m.sender_type === 'admin' ? (m.sender_admin_name || 'เจ้าหน้าที่') : 'คุณ' }}</small>
+                <p class="chat-bubble-text">{{ m.message }}</p>
+                <span class="chat-bubble-time">{{ m.created_at | date: 'HH:mm' }} น.</span>
+              </div>
+            }
+          }
+        </div>
+
+        @if (openChatTicketStatus() !== 'closed') {
+          <form class="chat-float-input-row" (ngSubmit)="sendTicketChatMessage(chatTicketId)">
+            <textarea
+              class="chat-float-input"
+              placeholder="พิมพ์ข้อความ..."
+              maxlength="2000"
+              rows="1"
+              [(ngModel)]="chatDraftMessage"
+              name="chatDraftMessage"
+              (keydown.enter)="onChatKeydown($event, chatTicketId)"
+              [disabled]="isSendingChat()"
+            ></textarea>
+            <button type="submit" class="chat-float-send" [disabled]="isSendingChat() || !chatDraftMessage.trim()" aria-label="ส่งข้อความ">
+              <app-icon name="send" [size]="16" />
+            </button>
+          </form>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Chat head ลอย (Floating Action Button) - โผล่มุมขวาล่างเมื่อมีตั๋วที่แชทได้ และไม่ได้เปิดหน้าต่างแชทอยู่แล้ว -->
+  @if (!openChatTicketId() && latestChattableTicketId(); as fabTicketId) {
+    <button type="button" class="chat-fab" (click)="openFloatingChat(fabTicketId)" aria-label="เปิดแชทกับเจ้าหน้าที่">
+      <app-icon name="message-circle" [size]="26" />
+      @if (ticketChatUnreadCount() > 0) {
+        <span class="chat-fab-badge">{{ ticketChatUnreadCount() }}</span>
+      }
+    </button>
+  }
+</div>

@@ -1,0 +1,17 @@
+[Unit]
+Description=SJP Ticket Cloudflare Quick Tunnel
+After=network-online.target nginx.service
+Wants=network-online.target
+Requires=nginx.service
+
+[Service]
+Type=simple
+User=aunopsjp
+ExecStart=/usr/bin/cloudflared tunnel --url http://127.0.0.1:10100 --no-autoupdate
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

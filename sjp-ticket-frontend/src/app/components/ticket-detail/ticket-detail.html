@@ -1,0 +1,469 @@
+<div class="animate-fade mx-auto max-w-[1200px]" [class.chat-fab-spacing]="isAssignee">
+  <div *ngIf="isLoading()" class="flex items-center justify-center gap-2 p-[60px_20px] text-center text-[15px]" style="color: var(--color-text-secondary);"><app-icon name="loader" [size]="18" class="icon-spin" /> กำลังโหลดข้อมูลตั๋วงาน...</div>
+  <div *ngIf="!isLoading() && loadError()" class="flex flex-col items-center gap-4 p-[60px_20px] text-center text-[15px]" style="color: var(--color-danger);">
+    <ng-container *ngIf="loadErrorType() === 'not-found'; else connectionError">
+      ไม่พบตั๋วงานนี้ในระบบ (อาจถูกลบไปแล้ว หรือลิงก์/รหัสตั๋วไม่ถูกต้อง)
+    </ng-container>
+    <ng-template #connectionError>
+      เกิดข้อผิดพลาดในการเชื่อมต่อกับเซิร์ฟเวอร์ กรุณาลองใหม่อีกครั้ง
+    </ng-template>
+    <button class="btn-back mt-2" (click)="goBack()"><app-icon name="arrow-left" [size]="15" /> กลับไปหน้าแดชบอร์ด</button>
+  </div>
+
+  <ng-container *ngIf="!isLoading() && ticket() as t">
+    <header class="mb-5 flex flex-wrap items-center justify-between gap-3 [@media(max-width:480px)]:items-start">
+      <button class="btn-back" type="button" (click)="goBack()">
+        <app-icon name="arrow-left" [size]="15" /> กลับไปหน้าแดชบอร์ด
+      </button>
+      <div>
+        <span class="mr-2 text-[13px]" style="color: var(--color-text-secondary);">สถานะปัจจุบัน:</span>
+        <span class="status-chip" [ngClass]="'status-' + t.status">{{ statusLabels[t.status] }}</span>
+      </div>
+    </header>
+
+    <div class="ticket-detail-tabs" role="tablist" aria-label="ส่วนของตั๋วงาน">
+      <button type="button" role="tab" [class.active]="activeDetailTab() === 'info'" [attr.aria-selected]="activeDetailTab() === 'info'" (click)="setDetailTab('info')"><app-icon name="file-text" [size]="16" /> รายละเอียดตั๋ว</button>
+      <button type="button" role="tab" [class.active]="activeDetailTab() === 'actions'" [attr.aria-selected]="activeDetailTab() === 'actions'" (click)="setDetailTab('actions')"><app-icon name="wrench" [size]="16" /> การดำเนินการแอดมิน</button>
+    </div>
+    <div class="grid items-start gap-5 [grid-template-columns:1.4fr_1fr] [@media(max-width:900px)]:!grid-cols-1">
+      <!-- ================= ฝั่งซ้าย: ข้อมูลตั๋วปัญหา ================= -->
+      <section class="ticket-info-column" [class.mobile-tab-hidden]="activeDetailTab() !== 'info'">
+        <div class="card [@media(max-width:480px)]:p-4">
+          <div class="mb-3.5 flex flex-wrap items-center gap-2.5">
+            <span class="rounded-full px-3 py-1 text-[13px] font-bold" style="font-family: 'Courier New', monospace; color: var(--color-primary); background: var(--color-primary-soft);">{{ t.ticket_no }}</span>
+            <h3 class="flex items-center gap-2 text-[15.5px] font-bold" style="color: var(--color-text);"><app-icon name="ticket" [size]="16" /> ข้อมูลการแจ้งปัญหา</h3>
+          </div>
+
+          <section class="problem-brief">
+            <span class="problem-brief-label">หัวข้อที่ผู้แจ้งแจ้งเข้ามา</span>
+            <h1>{{ t.subject }}</h1>
+            <div class="problem-brief-people">
+              <div>
+                <span><app-icon name="user" [size]="14" /> ผู้แจ้ง</span>
+                <strong>{{ t.full_name }}</strong>
+              </div>
+              <div class="contact-primary">
+                <span><app-icon name="phone" [size]="14" /> ข้อมูลติดต่อกลับ</span>
+                <strong>{{ t.contact || 'ไม่ได้ระบุ' }}</strong>
+                <small *ngIf="t.urgent_phone">เบอร์เร่งด่วน: {{ t.urgent_phone }}</small>
+              </div>
+              <div>
+                <span><app-icon name="pin" [size]="14" /> สถานที่เกิดปัญหา</span>
+                <strong>{{ t.location || 'ไม่ได้ระบุ' }}</strong>
+              </div>
+            </div>
+            <div class="problem-content-grid">
+              <div class="problem-description">
+                <span><app-icon name="edit" [size]="14" /> รายละเอียดที่ผู้แจ้งเขียน</span>
+                <p>{{ t.description || 'ผู้แจ้งไม่ได้เขียนรายละเอียดเพิ่มเติม' }}</p>
+              </div>
+              <div class="problem-symptoms">
+                <span><app-icon name="check" [size]="14" /> อาการที่ผู้แจ้งเลือก</span>
+                <div class="reported-symptoms" *ngIf="t.selected_symptoms.length > 0; else noPrimarySymptoms">
+                  <span *ngFor="let symptom of t.selected_symptoms">{{ symptom }}</span>
+                </div>
+                <ng-template #noPrimarySymptoms>
+                  <p>ผู้แจ้งไม่ได้เลือกอาการจากรายการ</p>
+                </ng-template>
+              </div>
+            </div>
+            <div class="mt-3 flex items-center gap-2">
+              <span class="text-xs" style="color: var(--color-text-secondary);">ความเร่งด่วน:</span>
+              <span class="priority-pill" [ngClass]="t.priority">{{ priorityLabels[t.priority] }}</span>
+            </div>
+          </section>
+
+          <!-- กล่องข้อมูลเฉพาะตั๋วที่แจ้ง "เร่งด่วน" - แสดงเฉพาะเมื่อมีข้อมูลเท่านั้น -->
+          <div class="urgent-info-box" *ngIf="t.priority === 'urgent'">
+            <div class="mb-2.5 flex items-center gap-1.5 text-[13px] font-bold" style="color: var(--status-forwarded-text);"><app-icon name="dot" [size]="10" /> ข้อมูลเพิ่มเติมสำหรับเคสเร่งด่วน</div>
+            <div class="grid gap-3" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));">
+              <div class="flex flex-col gap-0.5" *ngIf="t.impact_level">
+                <small class="text-[11.5px]" style="color: var(--color-text-secondary);">ระดับผลกระทบ</small>
+                <strong class="text-sm" style="color: var(--color-text);">{{ impactLevelLabels[t.impact_level] }}</strong>
+              </div>
+              <div class="flex flex-col gap-0.5" *ngIf="t.deadline_note">
+                <small class="text-[11.5px]" style="color: var(--color-text-secondary);">กรอบเวลาที่ต้องแก้ไขเสร็จ</small>
+                <strong class="text-sm" style="color: var(--color-text);">{{ t.deadline_note }}</strong>
+              </div>
+              <div class="flex flex-col gap-0.5" *ngIf="t.deadline_date">
+                <small class="text-[11.5px]" style="color: var(--color-text-secondary);">กำหนดวันที่ต้องการให้เสร็จ</small>
+                <strong class="text-sm" style="color: var(--color-text);">{{ t.deadline_date | date: 'dd/MM/yyyy' }}</strong>
+              </div>
+              <div class="flex flex-col gap-0.5" *ngIf="t.urgent_phone">
+                <small class="text-[11.5px]" style="color: var(--color-text-secondary);">เบอร์โทรติดต่อได้ทันที</small>
+                <strong class="text-sm" style="color: var(--color-text);">{{ t.urgent_phone }}</strong>
+              </div>
+            </div>
+            <p class="urgent-info-reason" *ngIf="t.urgent_detail">
+              <small class="font-semibold" style="color: var(--color-text-secondary);">เหตุผลที่เร่งด่วน:</small> {{ t.urgent_detail }}
+            </p>
+          </div>
+
+          <section class="request-info-section">
+            <div class="request-info-heading">
+              <span class="request-info-kicker">ข้อมูลระบบของเคส</span>
+            </div>
+            <div class="request-info-grid">
+            <div class="flex items-start gap-2.5">
+              <app-icon name="building" [size]="17" class="mt-0.5" style="color: var(--color-text-faint)" />
+              <div class="flex flex-col">
+                <small class="text-[11px]" style="color: var(--color-text-faint);">แผนกที่ดูแล</small>
+                <strong class="text-[13.5px]" style="color: var(--color-text);">{{ t.department.department_name_th }}</strong>
+              </div>
+            </div>
+            <div class="flex items-start gap-2.5" *ngIf="t.custom_department_note">
+              <app-icon name="edit" [size]="17" class="mt-0.5" style="color: var(--color-text-faint)" />
+              <div class="flex flex-col">
+                <small class="text-[11px]" style="color: var(--color-text-faint);">ชื่อแผนกที่ผู้แจ้งระบุเอง</small>
+                <strong class="text-[13.5px]" style="color: var(--color-text);">{{ t.custom_department_note }}</strong>
+              </div>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <app-icon name="calendar" [size]="17" class="mt-0.5" style="color: var(--color-text-faint)" />
+              <div class="flex flex-col">
+                <small class="text-[11px]" style="color: var(--color-text-faint);">วันที่แจ้งเข้ามา</small>
+                <strong class="text-[13.5px]" style="color: var(--color-text);">{{ t.created_at | date: 'd MMM yyyy, HH:mm' }} น.</strong>
+              </div>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <app-icon name="user" [size]="17" class="mt-0.5" style="color: var(--color-text-faint)" />
+              <div class="flex flex-col">
+                <small class="text-[11px]" style="color: var(--color-text-faint);">ผู้รับผิดชอบ</small>
+                <strong class="text-[13.5px]" style="color: var(--color-text);">{{ t.assignee?.full_name || 'ยังไม่มีผู้รับเรื่อง' }}</strong>
+              </div>
+            </div>
+            </div>
+          </section>
+
+          <div class="mt-[18px]">
+            <label class="section-label flex items-center gap-1.5"><app-icon name="camera" [size]="13" /> รูปภาพหลักฐานแนบจากผู้ใช้</label>
+            <div class="flex flex-wrap gap-2.5" *ngIf="t.images.length > 0; else noImages">
+              <button
+                type="button"
+                *ngFor="let img of t.images"
+                class="img-thumb-link [@media(max-width:480px)]:!h-[90px] [@media(max-width:480px)]:!w-[90px]"
+                (click)="openImageLightbox(resolveImageUrl(img.file_path, img.ticket_image_id))"
+              >
+                <img [src]="resolveImageUrl(img.file_path, img.ticket_image_id)" [alt]="img.original_name" class="h-full w-full object-cover" />
+              </button>
+            </div>
+            <ng-template #noImages>
+              <div class="rounded-lg border p-6 text-center" style="background: var(--color-surface-muted); border-color: var(--color-border); color: var(--color-text-faint);">
+                <app-icon name="image" [size]="26" />
+                <p>ไม่มีรูปภาพแนบมากับตั๋วนี้</p>
+              </div>
+            </ng-template>
+          </div>
+        </div>
+
+        <div class="card mt-[18px]" *ngIf="t.history.length > 0">
+          <div class="mb-3.5 flex flex-wrap items-center gap-2.5">
+            <h3 class="flex items-center gap-2 text-[15.5px] font-bold" style="color: var(--color-text);"><app-icon name="clock" [size]="16" /> ประวัติความเคลื่อนไหว</h3>
+          </div>
+          <ul class="flex list-none flex-col gap-4">
+            <li class="flex gap-3" *ngFor="let h of t.history">
+              <div class="mt-1.5 h-2.5 w-2.5 flex-shrink-0 rounded-full" style="background: var(--gradient-brand);"></div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <span class="status-chip" [ngClass]="'status-' + h.to_status">{{ statusLabels[h.to_status] }}</span>
+                  <span class="text-[11px]" style="color: var(--color-text-faint);">{{ h.created_at | date: 'd MMM yyyy, HH:mm' }} น.</span>
+                </div>
+                <p class="history-forward flex items-center gap-1.5" *ngIf="h.from_department && h.to_department">
+                  <app-icon name="shuffle" [size]="13" /> ส่งต่อจาก <strong style="color: var(--color-primary-light);">{{ h.from_department.department_name_th }}</strong>
+                  ไปยัง <strong style="color: var(--color-primary-light);">{{ h.to_department.department_name_th }}</strong>
+                </p>
+                <p class="mt-1 text-[13px]" style="color: var(--color-text-secondary);" *ngIf="h.note">{{ h.note }}</p>
+                <small class="text-[11px]" style="color: var(--color-text-faint);" *ngIf="h.changed_by">โดย {{ h.changed_by.full_name }}</small>
+                <div class="history-image-row" *ngIf="h.images && h.images.length > 0">
+                  <button
+                    type="button"
+                    *ngFor="let img of h.images"
+                    class="history-image-thumb"
+                    (click)="openImageLightbox(resolveImageUrl(img.file_path, img.ticket_image_id))"
+                  >
+                    <img [src]="resolveImageUrl(img.file_path, img.ticket_image_id)" [alt]="img.original_name" class="h-full w-full object-cover" />
+                  </button>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ================= ฝั่งขวา: เครื่องมือแอดมิน ================= -->
+      <section class="admin-actions-column" [class.mobile-tab-hidden]="activeDetailTab() !== 'actions'">
+        <div class="card [@media(max-width:480px)]:p-4">
+          <div>
+            <h3 class="mb-4 flex items-center gap-2 text-[15px]" style="color: var(--color-text);"><app-icon name="wrench" [size]="16" /> พื้นที่ดำเนินการสำหรับเจ้าหน้าที่</h3>
+          </div>
+
+          <!-- เคสปิดงานแล้ว: แสดงสรุปผล ไม่มีฟอร์มให้แก้ไขต่อ -->
+          <div *ngIf="isClosed">
+            <div class="alert-success-box">
+              <app-icon name="check-circle" [size]="17" class="mt-0.5 flex-shrink-0" />
+              <p>ตั๋วงานนี้ปิดแล้วเมื่อ {{ t.closed_at | date: 'd MMM yyyy, HH:mm' }} น.</p>
+            </div>
+            <label class="section-label">บันทึกวิธีแก้ไข</label>
+            <div class="desc-text-box whitespace-pre-line">{{ t.resolution_note }}</div>
+          </div>
+
+          <!-- แก้ไขเสร็จแล้ว รอผู้แจ้งกดยืนยันเอง (หรือหมดเวลารอแล้ว auto-close) -->
+          <div *ngIf="isPendingConfirmation">
+            <div class="alert-info-box">
+              <app-icon name="clock" [size]="17" class="mt-0.5 flex-shrink-0" />
+              <p>
+                บันทึกวิธีแก้ไขแล้วเมื่อ {{ t.resolved_at | date: 'd MMM yyyy, HH:mm' }} น. - รอผู้แจ้งกดยืนยันที่หน้าติดตามสถานะ
+                (ถ้าไม่ยืนยันภายใน {{ t.confirmation_deadline | date: 'd MMM yyyy, HH:mm' }} น. ระบบจะปิดงานอัตโนมัติ)
+              </p>
+            </div>
+            <label class="section-label">บันทึกวิธีแก้ไข</label>
+            <div class="desc-text-box whitespace-pre-line">{{ t.resolution_note }}</div>
+          </div>
+
+          <ng-container *ngIf="!isClosed && !isPendingConfirmation">
+            <div class="animate-fade" *ngIf="isUnassigned">
+              <div class="alert-info-box">
+                <app-icon name="alert-triangle" [size]="17" class="mt-0.5 flex-shrink-0" />
+                <p>คำร้องนี้ยังว่างอยู่ ยังไม่มีเจ้าหน้าที่กดรับเรื่องดูแล</p>
+              </div>
+              <button class="btn-assign" type="button" [disabled]="isAssigning()" (click)="assign()">
+                @if (isAssigning()) {
+                  <app-icon name="loader" [size]="15" class="icon-spin" /> กำลังรับเคส...
+                } @else {
+                  <app-icon name="target" [size]="15" /> กดรับเคสนี้ไปดูแล (Assign to Me)
+                }
+              </button>
+              @if (canAssignToOtherAdmin) {
+                <div class="action-card-box action-card-secondary assign-picker-card">
+                  <label for="assign-user" class="action-card-label flex items-center gap-1.5"><app-icon name="user" [size]="14" /> หรือเลือกผู้รับผิดชอบ</label>
+                  <select id="assign-user" [(ngModel)]="assignUserId" class="w-full" [disabled]="admins().length === 0">
+                    <option value="">กดปุ่มด้านบนเพื่อรับเข้าตัวเอง</option>
+                    <option *ngFor="let user of admins()" [value]="user.admin_id">
+                      {{ user.full_name }} — {{ user.department_id ? 'แอดมินแผนก' : 'Super Admin' }}
+                    </option>
+                  </select>
+                  <button type="button" class="btn-forward mt-2 w-full" [disabled]="isAssigning() || !assignUserId" (click)="assign()">
+                    <app-icon name="user" [size]="14" /> มอบหมายให้ผู้ที่เลือก
+                  </button>
+                </div>
+              }
+            </div>
+
+            <ng-container *ngIf="!isUnassigned">
+              <div class="assignee-banner">
+                <app-icon name="user" [size]="15" /> <strong>{{ t.assignee?.full_name }}</strong> กำลังดูแลเคสนี้
+              </div>
+
+              <!-- แชทกับผู้แจ้ง - โชว์เฉพาะ assignee ของเคสนี้เท่านั้น (แอดมินคนอื่นในแผนกไม่เห็นปุ่มนี้)
+                   กดแล้วเปิดหน้าต่างแชทลอย (chat head) แทนที่จะขยายอยู่ในหน้านี้ -->
+              <button type="button" class="chat-panel-trigger" *ngIf="isAssignee" (click)="openChat()">
+                <span class="action-card-label flex items-center gap-1.5"><app-icon name="message-circle" [size]="14" /> แชทกับผู้แจ้ง</span>
+                <span>เปิดแชท ›</span>
+              </button>
+
+              <hr class="dashed-hr" />
+
+              <div>
+                <!-- Primary action: บันทึกและแจ้งผู้ใช้ยืนยัน - เด่นที่สุด อยู่บนสุด แยกเป็นการ์ดของตัวเอง -->
+                <div class="action-card-box action-card-primary">
+                  <div class="action-card-header">
+                    <span class="action-card-icon"><app-icon name="edit" [size]="16" /></span>
+                    <div>
+                      <label for="resolution" class="action-card-label">บันทึกวิธีแก้ไข</label>
+                      <p class="action-card-hint">แจ้งผู้ใช้ให้ยืนยันหลังบันทึกเสร็จ</p>
+                    </div>
+                  </div>
+                  <textarea
+                    id="resolution"
+                    rows="4"
+                    maxlength="2000"
+                    [(ngModel)]="resolution_note"
+                    placeholder="กรุณาระบุสาเหตุที่พบและวิธีแก้ไขให้ละเอียด เพื่อเก็บเป็นฐานข้อมูลความรู้..."
+                  ></textarea>
+
+                  <div class="action-upload-zone" (click)="resolveFileInput.click()">
+                    <input type="file" #resolveFileInput class="hidden" multiple accept="image/*" (change)="onResolveFileSelected($event)" />
+                    <p class="action-upload-hint"><app-icon name="camera" [size]="13" /> แนบรูปประกอบการดำเนินงาน (ไม่บังคับ สูงสุด 5 รูป/5MB)</p>
+                  </div>
+                  <div class="action-preview-row" *ngIf="resolveAttachedImages().length > 0">
+                    <div class="action-preview-item" *ngFor="let img of resolveAttachedImages(); let i = index">
+                      <img [src]="img.preview" alt="Preview" class="h-full w-full object-cover" />
+                      <button type="button" class="action-btn-remove" (click)="removeResolveImage(i)">✕</button>
+                    </div>
+                  </div>
+
+                  <div class="action-button-bar">
+                    <button
+                      type="button"
+                      class="btn-submit-close"
+                      [disabled]="isResolving()"
+                      (click)="resolve()"
+                    >
+                      @if (isResolving()) {
+                        <app-icon name="loader" [size]="15" class="icon-spin" /> กำลังบันทึก...
+                      } @else {
+                        <app-icon name="check" [size]="15" /> บันทึกและแจ้งผู้ใช้ยืนยัน
+                      }
+                    </button>
+                  </div>
+                </div>
+
+                <div class="divider-text"><span>หรือ</span></div>
+
+                <div class="action-card-box action-card-secondary">
+                  <label for="wait-note" class="action-card-label flex items-center gap-1.5"><app-icon name="clock" [size]="14" /> รออุปกรณ์ / ข้อมูลเพิ่ม</label>
+                  <input
+                    id="wait-note"
+                    type="text"
+                    class="wait-note-input"
+                    maxlength="1000"
+                    [(ngModel)]="waitNote"
+                    placeholder="หมายเหตุสำหรับ 'รออุปกรณ์' (ไม่บังคับ)"
+                  />
+
+                  <div class="action-upload-zone" (click)="waitFileInput.click()">
+                    <input type="file" #waitFileInput class="hidden" multiple accept="image/*" (change)="onWaitFileSelected($event)" />
+                    <p class="action-upload-hint"><app-icon name="camera" [size]="13" /> แนบรูปประกอบ (ไม่บังคับ สูงสุด 5 รูป/5MB)</p>
+                  </div>
+                  <div class="action-preview-row" *ngIf="waitAttachedImages().length > 0">
+                    <div class="action-preview-item" *ngFor="let img of waitAttachedImages(); let i = index">
+                      <img [src]="img.preview" alt="Preview" class="h-full w-full object-cover" />
+                      <button type="button" class="action-btn-remove" (click)="removeWaitImage(i)">✕</button>
+                    </div>
+                  </div>
+
+                  <div class="action-button-bar">
+                    <button type="button" class="btn-wait" [disabled]="isWaiting()" (click)="wait()">
+                      <app-icon [name]="isWaiting() ? 'loader' : 'clock'" [size]="14" [class.icon-spin]="isWaiting()" />
+                      {{ isWaiting() ? 'กำลังบันทึก...' : 'รออุปกรณ์ / ข้อมูลเพิ่ม' }}
+                    </button>
+                  </div>
+                </div>
+
+                <div class="action-card-box action-card-secondary">
+                  <label for="forward-dept" class="action-card-label flex items-center gap-1.5"><app-icon name="shuffle" [size]="14" /> โอนย้ายเคสให้ทีมอื่นดูแลแทน (Forward)</label>
+                  <div class="forward-input-group">
+                    <select id="forward-dept" [(ngModel)]="forwardDepartmentId">
+                      <option value="" disabled selected>-- เลือกแผนกปลายทาง --</option>
+                      <option *ngFor="let d of otherDepartments" [value]="d.department_id">
+                        {{ d.department_name_th }}
+                      </option>
+                    </select>
+                    <button type="button" class="btn-forward" [disabled]="isForwarding()" (click)="forward()">
+                      @if (isForwarding()) {
+                        ...
+                      } @else {
+                        ส่งต่อ <app-icon name="send" [size]="13" />
+                      }
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    class="wait-note-input"
+                    maxlength="1000"
+                    [(ngModel)]="forwardNote"
+                    placeholder="เหตุผลการส่งต่อ (ไม่บังคับ)"
+                  />
+
+                  <div class="action-upload-zone" (click)="forwardFileInput.click()">
+                    <input type="file" #forwardFileInput class="hidden" multiple accept="image/*" (change)="onForwardFileSelected($event)" />
+                    <p class="action-upload-hint"><app-icon name="camera" [size]="13" /> แนบรูปประกอบ (ไม่บังคับ สูงสุด 5 รูป/5MB)</p>
+                  </div>
+                  <div class="action-preview-row" *ngIf="forwardAttachedImages().length > 0">
+                    <div class="action-preview-item" *ngFor="let img of forwardAttachedImages(); let i = index">
+                      <img [src]="img.preview" alt="Preview" class="h-full w-full object-cover" />
+                      <button type="button" class="action-btn-remove" (click)="removeForwardImage(i)">✕</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </ng-container>
+          </ng-container>
+        </div>
+      </section>
+    </div>
+  </ng-container>
+</div>
+
+<!-- LIGHTBOX: ดูรูปภาพหลักฐานแบบเต็มจอในหน้าเดิม (แทนการเปิดแท็บใหม่) -->
+<div class="modal-overlay lightbox-overlay" *ngIf="lightboxImageUrl() as imgUrl" (click)="closeImageLightbox()">
+  <button class="modal-close-x lightbox-close" (click)="closeImageLightbox()" aria-label="ปิด">✕</button>
+  <img [src]="imgUrl" alt="รูปภาพหลักฐานขนาดเต็ม" class="lightbox-image" (click)="$event.stopPropagation()" />
+</div>
+
+<!-- Chat Head แบบลอยอิสระ - หน้าต่างแชทลอย + ปุ่ม FAB (เฉพาะ assignee ของตั๋วนี้) -->
+@if (isChatOpen() && ticket(); as chatTicket) {
+  <div class="chat-float-overlay" (click)="closeChat()">
+    <div class="chat-float-window" (click)="$event.stopPropagation()">
+      <div class="chat-sheet-handle" aria-hidden="true"></div>
+      <div class="chat-float-header">
+        <div class="chat-float-heading">
+          <span class="chat-float-title flex items-center gap-2"><app-icon name="message-circle" [size]="15" /> แชทกับผู้แจ้ง</span>
+          <small class="chat-float-subtitle"><i></i> {{ chatTicket.ticket_no }} · ห้องสนทนาเคสนี้</small>
+        </div>
+        <button type="button" class="chat-float-close" (click)="closeChat()" aria-label="ปิดแชท">✕</button>
+      </div>
+
+      @if (chatTicket.status === 'closed') {
+        <p class="chat-closed-hint flex items-center justify-center gap-1.5"><app-icon name="lock" [size]="13" /> ตั๋วนี้ปิดงานแล้ว ดูประวัติแชทย้อนหลังได้ แต่ส่งข้อความใหม่ไม่ได้</p>
+      }
+
+      <div class="chat-float-messages" #chatMessagesEl>
+        @if (isLoadingChat()) {
+          <p class="chat-empty-hint flex items-center justify-center gap-2"><app-icon name="loader" [size]="15" class="icon-spin" /> กำลังโหลด...</p>
+        } @else if (chatMessages().length === 0) {
+          <p class="chat-empty-hint">ยังไม่มีข้อความจากผู้แจ้ง</p>
+        } @else {
+          @for (m of chatMessages(); track m.ticket_message_id) {
+            <div class="chat-bubble" [ngClass]="m.sender_type === 'admin' ? 'chat-bubble-mine' : 'chat-bubble-theirs'">
+              <p class="chat-bubble-text">{{ m.message }}</p>
+              <span class="chat-bubble-time">{{ m.created_at | date: 'HH:mm' }} น.</span>
+            </div>
+          }
+        }
+      </div>
+
+      @if (chatTicket.status !== 'closed') {
+        <form class="chat-float-input-row" (ngSubmit)="sendChatMessage()">
+          <textarea
+            class="chat-float-input"
+            placeholder="พิมพ์ข้อความถึงผู้แจ้ง..."
+            maxlength="2000"
+            rows="1"
+            [(ngModel)]="chatDraftMessage"
+            name="chatDraftMessage"
+            (keydown.enter)="onChatKeydown($event)"
+            [disabled]="isSendingChat()"
+          ></textarea>
+          <button type="submit" class="chat-float-send" [disabled]="isSendingChat() || !chatDraftMessage.trim()" aria-label="ส่งข้อความ">
+            <app-icon name="send" [size]="16" />
+          </button>
+        </form>
+      }
+    </div>
+  </div>
+}
+
+@if (!isChatOpen() && isAssignee) {
+  <button type="button" class="chat-fab" (click)="openChat()" aria-label="เปิดแชทกับผู้แจ้ง"><app-icon name="message-circle" [size]="26" /></button>
+}
+
+<!-- โมดัลยืนยัน "กดดำเนินการต่อ" - คั่นทุก action (assign/resolve/wait/forward) ก่อนยิงจริงเสมอ
+     กดยืนยันแล้วค้างอยู่หน้าเดิม (ไม่ redirect กลับ dashboard) เพื่อให้แอดมินเห็นผลลัพธ์ทันที -->
+@if (pendingAction(); as action) {
+  <div class="modal-overlay" (click)="cancelPendingAction()">
+    <div class="modal-window confirm-action-modal" (click)="$event.stopPropagation()">
+      <button class="modal-close-x" (click)="cancelPendingAction()" aria-label="ปิด">✕</button>
+      <h3 class="mb-2 flex items-center gap-2 text-[15.5px] font-bold" style="color: var(--color-text);">
+        <app-icon name="alert-triangle" [size]="17" /> {{ action.label }}
+      </h3>
+      <p class="mb-5 text-[13.5px]" style="color: var(--color-text-secondary);">{{ action.detail }}</p>
+      <div class="flex justify-end gap-2.5">
+        <button type="button" class="btn-back" (click)="cancelPendingAction()">ยกเลิก</button>
+        <button type="button" class="btn-submit-close" (click)="confirmPendingAction()">
+          <app-icon name="check" [size]="15" /> ยืนยันดำเนินการต่อ
+        </button>
+      </div>
+    </div>
+  </div>
+}

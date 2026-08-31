@@ -1,0 +1,334 @@
+@import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+/* ==========================================================================
+   THEME TOKENS
+   ระบบนี้ใช้ธีมมืดแบบตายตัวธีมเดียวทั้งเว็บ (ไม่มีสลับสว่าง/มืด) ทุก component
+   อ้างอิงตัวแปรชุดนี้แทนการ hardcode สี ถ้าจะปรับโทนสีทั้งเว็บแก้ที่นี่ที่เดียว
+   ========================================================================== */
+:root {
+  --color-bg: #0f1420;
+  --color-surface: #161d2c;
+  --color-surface-muted: #1c2436;
+  --color-text: #f4f5fa;
+  --color-text-secondary: #9aa3c0;
+  --color-text-faint: #6b7490;
+  --color-border: rgba(148, 158, 199, 0.16);
+
+  --color-primary: #6366f1;
+  --color-primary-hover: #818cf8;
+  --color-primary-soft: rgba(99, 102, 241, 0.16);
+  --color-primary-light: #818cf8;
+
+  --color-success: #34d399;
+  --color-success-soft: rgba(52, 211, 153, 0.14);
+  --color-danger: #f87171;
+  --color-danger-soft: rgba(248, 113, 113, 0.14);
+  --color-warning: #fbbf24;
+  --color-warning-soft: rgba(251, 191, 36, 0.14);
+  --color-info: #60a5fa;
+  --color-info-soft: rgba(96, 165, 250, 0.14);
+
+  /* สีป้ายสถานะตั๋วงาน */
+  --status-open-bg: #1c2436;
+  --status-open-text: #cbd5e1;
+  --status-in-progress-bg: rgba(96, 165, 250, 0.14);
+  --status-in-progress-text: #7dd3fc;
+  --status-waiting-bg: rgba(251, 191, 36, 0.14);
+  --status-waiting-text: #fbbf24;
+  --status-forwarded-bg: rgba(248, 113, 113, 0.14);
+  --status-forwarded-text: #fca5a5;
+  --status-pending-confirmation-bg: rgba(167, 139, 250, 0.16);
+  --status-pending-confirmation-text: #c4b5fd;
+  --status-closed-bg: rgba(52, 211, 153, 0.14);
+  --status-closed-text: #6ee7b7;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 20px 45px -10px rgba(0, 0, 0, 0.55);
+
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 22px;
+
+  /* เดิมเป็น linear-gradient(135deg, #4c46e0, #6366f1) - แบนเป็นสีทึบสีเดียวทั้งเว็บ
+     ลดความรู้สึก "SaaS/AI generic" ที่มาจาก gradient ไล่สีเยอะเกินไป (ยังใช้ชื่อตัวแปรเดิม
+     เพื่อไม่ต้องแก้ทุกจุดที่อ้างอิง var(--gradient-brand) อยู่) */
+  --gradient-brand: #4c46e0;
+}
+
+/* ==========================================================================
+   BASE
+   หมายเหตุสำคัญ: ต้องห่อด้วย @layer base เสมอ ไม่งั้น rule พวกนี้จะอยู่นอกระบบ
+   layer ของ Tailwind (@layer theme, base, components, utilities) ซึ่ง CSS จะให้
+   priority กับ CSS นอก @layer สูงกว่า CSS ใน @layer เสมอไม่ว่า specificity จะเท่าไหร่
+   ผลคือ Tailwind utility class (เช่น min-h-screen, p-5, flex) จะถูกกฎ reset ธรรมดา
+   แบบ `* { margin:0 }` ทับจนพัง (เจอบั๊กจริงตอนแปลงหน้า line-login-gate เป็น Tailwind)
+   ========================================================================== */
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Prompt', system-ui, sans-serif;
+  }
+
+  html {
+    color-scheme: dark;
+    touch-action: pan-x pan-y;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation-duration: 0.001ms !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+
+  a {
+    color: var(--color-primary);
+  }
+
+  button {
+    font-family: inherit;
+  }
+
+  /* focus ring ให้เห็นชัดเจนตอนใช้คีย์บอร์ด (accessibility) */
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* ==========================================================================
+   ป้ายสถานะตั๋วงาน (ใช้ร่วมกันทั้ง dashboard / ticket-detail / track tab)
+   ห่อด้วย @layer components เหมือนกัน เพื่อให้ Tailwind utility class ที่แปะเพิ่ม
+   ทับ class เดิมพวกนี้ได้ตามลำดับ layer ปกติ (ไม่ต้องพึ่ง !important/specificity สูงๆ)
+   ========================================================================== */
+@layer components {
+  .status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .status-chip.status-open {
+    background: var(--status-open-bg);
+    color: var(--status-open-text);
+  }
+  .status-chip.status-in_progress {
+    background: var(--status-in-progress-bg);
+    color: var(--status-in-progress-text);
+  }
+  .status-chip.status-waiting {
+    background: var(--status-waiting-bg);
+    color: var(--status-waiting-text);
+  }
+  .status-chip.status-forwarded {
+    background: var(--status-forwarded-bg);
+    color: var(--status-forwarded-text);
+  }
+  .status-chip.status-pending_confirmation {
+    background: var(--status-pending-confirmation-bg);
+    color: var(--status-pending-confirmation-text);
+  }
+  .status-chip.status-closed {
+    background: var(--status-closed-bg);
+    color: var(--status-closed-text);
+  }
+
+  /* ============================== POPUP MODAL (ใช้ร่วมกันหลายหน้า) ============================== */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    padding: 16px;
+  }
+
+  .modal-window {
+    background: var(--color-surface);
+    color: var(--color-text);
+    border-radius: var(--radius-lg);
+    padding: 30px;
+    width: 100%;
+    max-width: 600px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+    position: relative;
+  }
+
+  .modal-close-x {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    color: var(--color-text-faint);
+    /* ขนาดกดขั้นต่ำ 40x40px ให้แตะง่ายบนมือถือ (เดิมเป็น icon เปล่าไม่มีพื้นที่กด) */
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-close-x:hover {
+    color: var(--color-text);
+  }
+
+  .confirm-action-modal {
+    max-width: 500px;
+    padding: 24px 26px 20px;
+    border: 1px solid var(--color-border);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+  }
+  .confirm-action-modal::-webkit-scrollbar { width: 0; height: 0; }
+  .confirm-action-modal { scrollbar-width: none; }
+  .confirm-action-modal .btn-submit-close {
+    width: auto;
+    min-width: 210px;
+    padding-inline: 20px;
+  }
+  .confirm-action-modal .btn-back { width: auto; min-width: 92px; }
+
+  @media (max-width: 640px) {
+    .modal-overlay { align-items: flex-end; padding: 0; }
+    .confirm-action-modal {
+      max-height: min(92dvh, 620px);
+      padding: 26px 18px max(18px, env(safe-area-inset-bottom));
+      border-radius: 22px 22px 0 0;
+      animation: modalSlideUp 0.2s ease-out;
+    }
+    .confirm-action-modal > div:last-child { grid-template-columns: 96px 1fr; }
+    .confirm-action-modal .modal-close-x { top: 12px; right: 12px; }
+    .confirm-action-modal .btn-back,
+    .confirm-action-modal .btn-submit-close { min-height: 50px; font-size: 15px; }
+    .confirm-action-modal .btn-submit-close { width: 100%; min-width: 0; }
+    .confirm-action-modal .btn-back { width: 100%; min-width: 0; }
+    .confirm-action-modal > div:last-child { display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
+  }
+
+  @keyframes modalSlideUp {
+    from { transform: translateY(24px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  /* จอมือถือ: ลด padding ของ modal ลงให้เหมาะกับพื้นที่แคบ ยังคงกว้างเต็ม (width:100%) ไว้เหมือนเดิม */
+  @media (max-width: 480px) {
+    .modal-overlay {
+      padding: 12px;
+    }
+    .modal-window {
+      padding: 20px 16px;
+      border-radius: var(--radius);
+    }
+  }
+
+  /* ============================== ANIMATIONS ที่ใช้ร่วมกัน ============================== */
+  .animate-fade {
+    animation: fadeIn 0.3s ease-in-out;
+  }
+
+  /* หมุนไอคอน loading (app-icon name="loader") - ใช้ร่วมกันทุกหน้าที่มีสถานะ "กำลังโหลด/บันทึก" */
+  .icon-spin {
+    animation: iconSpin 0.9s linear infinite;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes iconSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ========================================================================== 
+   MOBILE RHYTHM — ใช้กับทุกหน้าโดยคงสี/รูปทรงเดิม
+   ลดความแน่นของ workspace, ป้องกัน iOS zoom และทำหัวข้อ/การ์ดอ่านเป็นลำดับเดียวกัน
+   ========================================================================== */
+@media (max-width: 640px) {
+  html,
+  body {
+    width: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  input,
+  select,
+  textarea {
+    max-width: 100%;
+    font-size: 16px !important;
+  }
+
+  .page-content {
+    min-width: 0;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+
+  .page-header {
+    margin-bottom: 16px;
+  }
+
+  .page-header-title {
+    font-size: clamp(21px, 6vw, 26px) !important;
+    line-height: 1.25;
+  }
+
+  .page-header-subtitle {
+    margin-top: 5px;
+    font-size: 12.5px !important;
+    line-height: 1.6;
+  }
+
+  .workspace-card,
+  .pulse-card {
+    border-radius: 16px !important;
+  }
+
+  .status-chip {
+    padding: 5px 10px;
+    font-size: 11.5px;
+  }
+
+  .modal-window {
+    max-height: calc(100dvh - 24px);
+    overscroll-behavior: contain;
+  }
+}

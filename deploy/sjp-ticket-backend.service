@@ -1,0 +1,17 @@
+[Unit]
+Description=SJP Ticket Backend
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=aunopsjp
+WorkingDirectory=/home/aunopsjp/app/sjp-ticket/sjp-ticket-backend
+EnvironmentFile=/home/aunopsjp/app/sjp-ticket/sjp-ticket-backend/.env
+ExecStart=/home/aunopsjp/.nvm/versions/node/v22.23.2/bin/node dist/main
+Restart=on-failure
+RestartSec=5
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target

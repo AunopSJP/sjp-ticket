@@ -1,0 +1,404 @@
+<div class="flex flex-col gap-5">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <header class="page-header">
+      <h1 class="page-header-title">จัดการบัญชีแอดมิน</h1>
+      <p class="page-header-subtitle">รายชื่อผู้ใช้ที่ login เข้าระบบได้ทั้งหมด</p>
+    </header>
+    <button type="button" class="btn-add-admin" *ngIf="isSuperAdmin" (click)="openCreate()">
+      <app-icon name="plus" [size]="15" /> เพิ่มแอดมินใหม่
+    </button>
+  </div>
+
+  <div class="workspace-card">
+    <div class="table-scroll hidden [@media(min-width:641px)]:block">
+      <table class="modern-table">
+        <thead>
+          <tr>
+            <th>ชื่อผู้ใช้</th>
+            <th>อีเมล</th>
+            <th>แผนก</th>
+            <th>สถานะ</th>
+            <th>สมัครเมื่อ</th>
+        <th class="text-right" *ngIf="isManager">จัดการ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let account of accounts()">
+            <td>
+              {{ account.full_name }}
+              <span class="you-badge" *ngIf="isSelf(account)">(บัญชีของคุณ)</span>
+            </td>
+            <td>{{ account.email }}</td>
+            <td>
+              <ng-container *ngIf="isSuperAdmin; else departmentReadonly">
+                <select
+                  class="department-select"
+                  [ngModel]="account.department_id"
+                  (ngModelChange)="onDepartmentSelected(account, $event)"
+                  [disabled]="processingId() === account.admin_id"
+                >
+                  <option [ngValue]="null">ผู้ดูแลระบบ (ทุกแผนก)</option>
+                  <option *ngFor="let dept of departments()" [ngValue]="dept.department_id">
+                    {{ dept.department_name_th }}
+                  </option>
+                </select>
+              </ng-container>
+              <ng-template #departmentReadonly>
+                <span>{{ departmentName(account.department_id, account.role) }}</span>
+              </ng-template>
+            </td>
+            <td>
+              <span class="status-chip" [ngClass]="account.is_active ? 'status-closed' : 'status-forwarded'">
+                {{ account.is_active ? 'ใช้งานได้' : 'ถูกปิดใช้งาน' }}
+              </span>
+            </td>
+            <td>{{ account.created_at | date: 'd MMM yyyy' }}</td>
+            <td class="text-right" *ngIf="isManager">
+              <div class="action-buttons">
+                <button
+                  class="btn-edit"
+                  [disabled]="processingId() === account.admin_id"
+                  (click)="openEdit(account)"
+                >
+                  <app-icon name="edit" [size]="13" /> แก้ไข
+                </button>
+                <button
+                  class="btn-reset-password"
+                  [disabled]="processingId() === account.admin_id"
+                  (click)="openResetPassword(account)"
+                >
+                  <app-icon name="key" [size]="13" /> ตั้งรหัสใหม่
+                </button>
+                <button
+                  class="btn-toggle"
+                  [disabled]="isSelf(account) || processingId() === account.admin_id"
+                  [title]="isSelf(account) ? 'ไม่สามารถจัดการบัญชีของตัวเองได้' : ''"
+                  (click)="toggleActive(account)"
+                >
+                  <app-icon [name]="account.is_active ? 'pause' : 'play'" [size]="13" />
+                  {{ account.is_active ? 'ปิดใช้งาน' : 'เปิดใช้งาน' }}
+                </button>
+                <button
+                  class="btn-delete"
+                  [disabled]="isSelf(account) || processingId() === account.admin_id"
+                  [title]="isSelf(account) ? 'ไม่สามารถจัดการบัญชีของตัวเองได้' : ''"
+                  (click)="confirmRemove(account)"
+                >
+                  <app-icon name="trash" [size]="13" /> ลบ
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="!isLoading() && accounts().length === 0">
+          <td [attr.colspan]="isManager ? 6 : 5" class="empty-row">ยังไม่มีบัญชีแอดมินในระบบ</td>
+          </tr>
+          <tr *ngIf="isLoading()">
+          <td [attr.colspan]="isManager ? 6 : 5" class="empty-row">
+              <span class="flex items-center justify-center gap-2"><app-icon name="loader" [size]="15" class="icon-spin" /> กำลังโหลดข้อมูล...</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- การ์ด: แสดงเฉพาะมือถือ ≤640px แทนตารางที่มีคอลัมน์เยอะเกินจอ -->
+    <div class="flex flex-col gap-2.5 [@media(min-width:641px)]:hidden">
+      <div class="user-mobile-card" *ngFor="let account of accounts()">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <strong class="text-sm" style="color: var(--color-text);">
+            {{ account.full_name }}
+            <span class="you-badge" *ngIf="isSelf(account)">(บัญชีของคุณ)</span>
+          </strong>
+          <span class="status-chip" [ngClass]="account.is_active ? 'status-closed' : 'status-forwarded'">
+            {{ account.is_active ? 'ใช้งานได้' : 'ถูกปิดใช้งาน' }}
+          </span>
+        </div>
+        <p class="mb-2.5 text-[13px]" style="color: var(--color-text-secondary);">{{ account.email }}</p>
+
+        <div class="mb-2.5 flex flex-wrap items-center gap-2 text-xs" style="color: var(--color-text-faint);">
+          <span class="flex items-center gap-1"><app-icon name="calendar" [size]="12" /> สมัครเมื่อ {{ account.created_at | date: 'd MMM yyyy' }}</span>
+        </div>
+
+        <div class="mb-2.5">
+          <ng-container *ngIf="isSuperAdmin; else departmentReadonlyMobile">
+            <select
+              class="department-select full"
+              [ngModel]="account.department_id"
+              (ngModelChange)="onDepartmentSelected(account, $event)"
+              [disabled]="processingId() === account.admin_id"
+            >
+              <option [ngValue]="null">ผู้ดูแลระบบ (ทุกแผนก)</option>
+              <option *ngFor="let dept of departments()" [ngValue]="dept.department_id">
+                {{ dept.department_name_th }}
+              </option>
+            </select>
+          </ng-container>
+          <ng-template #departmentReadonlyMobile>
+            <span class="flex items-center gap-1.5 text-[13px]" style="color: var(--color-text);"><app-icon name="building" [size]="13" /> {{ departmentName(account.department_id, account.role) }}</span>
+          </ng-template>
+        </div>
+
+        <div class="action-buttons" *ngIf="isManager">
+          <button
+            class="btn-edit"
+            [disabled]="processingId() === account.admin_id"
+            (click)="openEdit(account)"
+          >
+            <app-icon name="edit" [size]="13" /> แก้ไข
+          </button>
+          <button
+            class="btn-reset-password"
+            [disabled]="processingId() === account.admin_id"
+            (click)="openResetPassword(account)"
+          >
+            <app-icon name="key" [size]="13" /> ตั้งรหัสใหม่
+          </button>
+          <button
+            class="btn-toggle"
+            [disabled]="isSelf(account) || processingId() === account.admin_id"
+            [title]="isSelf(account) ? 'ไม่สามารถจัดการบัญชีของตัวเองได้' : ''"
+            (click)="toggleActive(account)"
+          >
+            <app-icon [name]="account.is_active ? 'pause' : 'play'" [size]="13" />
+            {{ account.is_active ? 'ปิดใช้งาน' : 'เปิดใช้งาน' }}
+          </button>
+          <button
+            class="btn-delete"
+            [disabled]="isSelf(account) || processingId() === account.admin_id"
+            [title]="isSelf(account) ? 'ไม่สามารถจัดการบัญชีของตัวเองได้' : ''"
+            (click)="confirmRemove(account)"
+          >
+            <app-icon name="trash" [size]="13" /> ลบ
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="!isLoading() && accounts().length === 0" class="empty-row">ยังไม่มีบัญชีแอดมินในระบบ</div>
+      <div *ngIf="isLoading()" class="flex items-center justify-center gap-2 empty-row"><app-icon name="loader" [size]="15" class="icon-spin" /> กำลังโหลดข้อมูล...</div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ยืนยันลบบัญชีแอดมิน (แทน browser confirm() เดิม) -->
+<div class="modal-overlay" *ngIf="accountPendingDelete() as account">
+  <div class="modal-window modal-window-narrow">
+    <button class="modal-close-x" (click)="cancelRemove()" aria-label="ปิด">✕</button>
+    <h3 class="modal-title"><app-icon name="trash" [size]="18" /> ยืนยันการลบบัญชี</h3>
+    <div class="modal-body">
+      <p class="confirm-delete-text">
+        ต้องการลบบัญชี <strong>{{ account.full_name }}</strong> ({{ account.email }}) ใช่หรือไม่?
+        <br />
+        การลบนี้ไม่สามารถย้อนกลับได้
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" (click)="cancelRemove()">ยกเลิก</button>
+        <button
+          type="button"
+          class="btn-delete-confirm"
+          [disabled]="processingId() === account.admin_id"
+          (click)="removeConfirmed()"
+        >
+          @if (processingId() === account.admin_id) {
+            <app-icon name="loader" [size]="15" class="icon-spin" /> กำลังลบ...
+          } @else {
+            <app-icon name="trash" [size]="15" /> ยืนยันลบ
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: สร้างบัญชีแอดมินใหม่ (เฉพาะ super admin) แทนหน้าลงทะเบียนสาธารณะเดิม -->
+<div class="modal-overlay" *ngIf="isCreateOpen()">
+  <div class="modal-window modal-window-narrow">
+    <button class="modal-close-x" (click)="closeCreate()" aria-label="ปิด">✕</button>
+    <h3 class="modal-title"><app-icon name="plus" [size]="18" /> เพิ่มแอดมินใหม่</h3>
+    <div class="modal-body">
+      <form [formGroup]="createForm" (ngSubmit)="submitCreate()" class="create-admin-form">
+        <div class="form-group">
+          <label for="newAdminRole">ยศแอดมิน</label>
+          <select id="newAdminRole" class="department-select full" formControlName="role">
+            <option value="admin">แอดมิน</option>
+            <option value="head_admin">หัวหน้าแผนก</option>
+            <option value="super_admin">ซุปเปอร์แอดมิน</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="newAdminFullName">ชื่อผู้ใช้</label>
+          <input
+            id="newAdminFullName"
+            type="text"
+            formControlName="full_name"
+            placeholder="เช่น สมชาย ใจดี"
+            [class.invalid]="createFullName.touched && createFullName.invalid"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="newAdminEmail">อีเมล</label>
+          <input
+            id="newAdminEmail"
+            type="email"
+            formControlName="email"
+            placeholder="admin@company.com"
+            [class.invalid]="createEmail.touched && createEmail.invalid"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="newAdminDepartment">แผนกที่ดูแล</label>
+          <select id="newAdminDepartment" class="department-select full" formControlName="department_id">
+            <option [ngValue]="null">-- ไม่ระบุ (ดูแลระบบทุกแผนก) --</option>
+            <option *ngFor="let dept of departments()" [ngValue]="dept.department_id">
+              {{ dept.department_name_th }}
+            </option>
+          </select>
+          <small class="field-hint">เลือกแผนกถ้าต้องการให้เห็น/จัดการเฉพาะตั๋วของแผนกนั้น ไม่เลือก = ดูแลระบบทุกแผนก</small>
+        </div>
+
+        <div class="form-group">
+          <label for="newAdminPassword">รหัสผ่าน</label>
+          <div class="password-input-wrap">
+            <input
+              id="newAdminPassword"
+              [type]="showCreatePassword() ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="อย่างน้อย 6 ตัวอักษร"
+              [class.invalid]="createPassword.touched && createPassword.invalid"
+            />
+            <button
+              type="button"
+              class="btn-toggle-password"
+              (click)="showCreatePassword.set(!showCreatePassword())"
+              [attr.aria-label]="showCreatePassword() ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'"
+            >
+              <app-icon [name]="showCreatePassword() ? 'eye-off' : 'eye'" [size]="17" />
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="newAdminConfirmPassword">ยืนยันรหัสผ่าน</label>
+          <div class="password-input-wrap">
+            <input
+              id="newAdminConfirmPassword"
+              [type]="showCreateConfirmPassword() ? 'text' : 'password'"
+              formControlName="confirmPassword"
+              placeholder="กรอกรหัสผ่านอีกครั้ง"
+              [class.invalid]="createConfirmPassword.touched && createForm.errors?.['passwordMismatch']"
+            />
+            <button
+              type="button"
+              class="btn-toggle-password"
+              (click)="showCreateConfirmPassword.set(!showCreateConfirmPassword())"
+              [attr.aria-label]="showCreateConfirmPassword() ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'"
+            >
+              <app-icon [name]="showCreateConfirmPassword() ? 'eye-off' : 'eye'" [size]="17" />
+            </button>
+          </div>
+          @if (createConfirmPassword.touched && createForm.errors?.['passwordMismatch']) {
+            <small class="error-text">รหัสผ่านไม่ตรงกัน</small>
+          }
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeCreate()">ยกเลิก</button>
+          <button type="submit" class="btn-create-confirm" [disabled]="isCreating()">
+            <app-icon [name]="isCreating() ? 'loader' : 'check'" [size]="15" [class.icon-spin]="isCreating()" />
+            {{ isCreating() ? 'กำลังสร้าง...' : 'สร้างบัญชี' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: แก้ไขชื่อผู้ใช้/อีเมลของแอดมินคนอื่น (เฉพาะ super admin) -->
+<div class="modal-overlay" *ngIf="accountForEdit() as account">
+  <div class="modal-window modal-window-narrow">
+    <button class="modal-close-x" (click)="closeEdit()" aria-label="ปิด">✕</button>
+    <h3 class="modal-title"><app-icon name="edit" [size]="17" /> แก้ไขข้อมูลแอดมิน</h3>
+    <div class="modal-body">
+      <form [formGroup]="editForm" (ngSubmit)="submitEdit()" class="create-admin-form">
+        <div class="form-group">
+          <label for="editFullName">ชื่อผู้ใช้</label>
+          <input
+            id="editFullName"
+            type="text"
+            formControlName="full_name"
+            placeholder="เช่น สมชาย ใจดี"
+            [class.invalid]="editFullName.touched && editFullName.invalid"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="editEmail">อีเมล</label>
+          <input
+            id="editEmail"
+            type="email"
+            formControlName="email"
+            placeholder="admin@company.com"
+            [class.invalid]="editEmail.touched && editEmail.invalid"
+          />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeEdit()">ยกเลิก</button>
+          <button type="submit" class="btn-create-confirm" [disabled]="isSavingEdit()">
+            <app-icon [name]="isSavingEdit() ? 'loader' : 'check'" [size]="15" [class.icon-spin]="isSavingEdit()" />
+            {{ isSavingEdit() ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ตั้งรหัสผ่านใหม่ให้แอดมินคนอื่น (เฉพาะ super admin) -->
+<!-- ระบบเก็บรหัสผ่านเป็น bcrypt hash ทางเดียว ไม่มีทาง "ดู" รหัสผ่านเดิมได้ -->
+<!-- จึงให้ตั้งรหัสใหม่แทนแล้วแจ้งเจ้าของบัญชีเปลี่ยนเองภายหลัง -->
+<div class="modal-overlay" *ngIf="accountForPasswordReset() as account">
+  <div class="modal-window modal-window-narrow">
+    <button class="modal-close-x" (click)="closeResetPassword()" aria-label="ปิด">✕</button>
+    <h3 class="modal-title"><app-icon name="key" [size]="17" /> ตั้งรหัสผ่านใหม่</h3>
+    <div class="modal-body">
+      <p class="confirm-delete-text">
+        ตั้งรหัสผ่านใหม่ให้บัญชี <strong>{{ account.full_name }}</strong> ({{ account.email }})
+        <br />
+        ระบบไม่สามารถแสดงรหัสผ่านเดิมได้ (เก็บเป็นรหัสเข้ารหัสทางเดียว) กรุณาแจ้งรหัสผ่านใหม่นี้ให้เจ้าของบัญชีทราบเอง
+      </p>
+      <form [formGroup]="resetPasswordForm" (ngSubmit)="submitResetPassword()" class="create-admin-form">
+        <div class="form-group">
+          <label for="resetNewPassword">รหัสผ่านใหม่</label>
+          <div class="password-input-wrap">
+            <input
+              id="resetNewPassword"
+              [type]="showResetPassword() ? 'text' : 'password'"
+              formControlName="new_password"
+              placeholder="อย่างน้อย 6 ตัวอักษร"
+              [class.invalid]="resetNewPassword.touched && resetNewPassword.invalid"
+            />
+            <button
+              type="button"
+              class="btn-toggle-password"
+              (click)="showResetPassword.set(!showResetPassword())"
+              [attr.aria-label]="showResetPassword() ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'"
+            >
+              <app-icon [name]="showResetPassword() ? 'eye-off' : 'eye'" [size]="17" />
+            </button>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeResetPassword()">ยกเลิก</button>
+          <button type="submit" class="btn-create-confirm" [disabled]="isResettingPassword()">
+            <app-icon [name]="isResettingPassword() ? 'loader' : 'check'" [size]="15" [class.icon-spin]="isResettingPassword()" />
+            {{ isResettingPassword() ? 'กำลังบันทึก...' : 'ตั้งรหัสผ่านใหม่' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

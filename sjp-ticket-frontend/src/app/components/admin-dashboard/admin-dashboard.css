@@ -1,0 +1,1141 @@
+/* หมายเหตุการแปลงเป็น Tailwind (v4): layout/spacing/typography ทั่วไปย้ายไปเป็น
+   Tailwind utility class ใน .html แล้ว เหลือเฉพาะจุดที่มี hover/state/pseudo-element
+   หรือใช้ซ้ำหลายจุด (metric card, ตาราง, การ์ดมือถือ, modal form) */
+
+/* .workspace-card เดิมนิยามอยู่แค่ใน admin-users.css (component style ถูก scope แยกกัน ใช้ข้ามไฟล์ไม่ได้จริง
+   ในเชิง encapsulation ของ Angular) - หน้านี้ใช้ class เดียวกันจึงต้องมีสำเนานิยามของตัวเองด้วย */
+.workspace-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+/* หัวข้อหน้า - ให้ดูเป็นหน้า dashboard ระดับ SaaS มากขึ้น แทนที่จะกระโดดเข้าการ์ดสรุปทันที */
+.page-header {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.page-header-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+}
+.page-header-subtitle {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--color-text-secondary);
+}
+
+/* แถบสถิติแบบย่อ - บรรทัดเดียว ไอคอน+ตัวเลข+ป้ายชื่อเรียงแนวนอน แทนการ์ดใหญ่ 5 ใบเดิมที่กินพื้นที่แนวตั้งเยอะ
+   จุดประสงค์คือให้ตารางตั๋วงานด้านล่าง (ซึ่งเป็นจุดสำคัญจริงๆ ของหน้านี้) ขึ้นมาให้เห็นเร็วขึ้น ไม่ต้องเลื่อนผ่าน
+   การ์ดสรุปยาวๆ ก่อน - ยังกดได้เหมือนเดิมทุกอย่าง (เปิดป็อปอัพดูรายชื่อตั๋วของกลุ่มนั้น) */
+.stat-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.stat-chip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1 1 180px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--metric-accent, var(--color-border));
+  border-radius: 12px;
+  padding: 11px 14px;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+.stat-chip:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+  border-color: var(--metric-accent, var(--color-primary));
+}
+.stat-chip:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.stat-chip-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  font-size: 14px;
+  background: color-mix(in srgb, var(--metric-accent, var(--color-primary)) 16%, transparent);
+}
+.stat-chip-value {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--color-text);
+  line-height: 1;
+}
+.stat-chip-label {
+  font-size: 12px;
+  color: var(--color-text-faint);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ชิป "เกินกำหนด SLA" - เน้นเด่นด้วยกรอบ/เงาสีแดงเมื่อมีตั๋วเกิน SLA อย่างน้อย 1 ใบ */
+.stat-chip-sla.sla-alert {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+.sla-icon-pulse {
+  animation: sla-pulse 1.6s ease-in-out infinite;
+}
+@keyframes sla-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+/* การ์ด "ภาระงานปัจจุบัน" - ยุบเป็น default กดหัวข้อเพื่อขยาย/ย่อ ลดพื้นที่แนวตั้งที่กินไปก่อนถึงตารางตั๋วงาน */
+.workload-card {
+  padding: 14px 22px;
+  transition: padding 0.15s;
+}
+.workload-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+}
+.workload-toggle-hint {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--color-text-faint);
+}
+.workload-toggle-arrow {
+  font-size: 14px;
+  color: var(--color-text-faint);
+  transition: transform 0.2s;
+}
+.workload-toggle-arrow.expanded {
+  transform: rotate(180deg);
+}
+
+.btn-create-ticket-top {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 18px;
+  min-height: 44px;
+  background: var(--gradient-brand);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 18px -6px rgba(76, 70, 224, 0.45);
+  transition: transform 0.15s;
+}
+.btn-create-ticket-top:hover {
+  transform: translateY(-1px);
+}
+
+.search-input-wrap {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.search-icon {
+  position: absolute;
+  left: 14px;
+  font-size: 13px;
+  opacity: 0.6;
+  pointer-events: none;
+}
+.search-input-wrap input {
+  width: 100%;
+  background: var(--color-surface-muted);
+  border: 1.5px solid var(--color-border);
+  color: var(--color-text);
+  padding: 11px 14px 11px 36px;
+  border-radius: 12px;
+  /* 16px ขึ้นไปเท่านั้น กัน iOS Safari ซูมจออัตโนมัติตอนแตะช่องกรอก */
+  font-size: 16px;
+  transition: border-color 0.2s;
+}
+.search-input-wrap input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.filter-field select {
+  background: var(--color-surface-muted);
+  border: 1.5px solid var(--color-border);
+  color: var(--color-text);
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  transition: border-color 0.2s;
+  min-width: 150px;
+}
+.filter-field select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+/* input[type=date] ใช้สไตล์เดียวกับ select ให้แถบตัวกรองดูเป็นชุดเดียวกัน ไม่ใช่ input แปลกปลอม */
+.filter-field input[type='date'] {
+  background: var(--color-surface-muted);
+  border: 1.5px solid var(--color-border);
+  color: var(--color-text);
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  transition: border-color 0.2s;
+  min-width: 150px;
+  color-scheme: light dark;
+}
+.filter-field input[type='date']:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+/* กล่องรวมแถบตัวกรองทั้งหมด (ค้นหา + select ต่างๆ + badge จำนวนตัวกรองที่ใช้อยู่) แยกจากกันด้วย
+   ระยะห่างสม่ำเสมอ แทนที่เดิมที่ทุกอย่างแปะรวมกันเป็น flex เดียว ทำให้ดูรกตอนมีตัวกรองเยอะขึ้น */
+.filter-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* grid แทน flex-wrap เดิม - ให้แต่ละช่องตัวกรองมีความกว้างสม่ำเสมอ จัดแถวสวยงามกว่าไม่ว่าจะมีกี่ช่อง */
+.filter-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+}
+
+/* แถบสรุปด้านล่าง grid ตัวกรอง - โชว์เฉพาะตอนมีตัวกรองใช้งานอยู่ พร้อมปุ่มล้างทั้งหมด */
+.filter-active-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-primary);
+  border-radius: 10px;
+}
+.filter-active-count {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+.filter-active-bar .btn-clear-filters {
+  align-self: auto;
+}
+
+.btn-clear-filters {
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  align-self: flex-end;
+  transition: all 0.15s;
+}
+.btn-clear-filters:hover {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.btn-clear-filters-inline {
+  display: block;
+  margin: 12px auto 0;
+  background: var(--color-primary-soft);
+  border: none;
+  color: var(--color-primary);
+  padding: 9px 18px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-clear-filters-inline:hover {
+  background: var(--color-primary);
+  color: white;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  border-radius: 12px;
+  /* scroll แนวนอนลื่นขึ้นบน iOS Safari (มือถือ/ไอแพด) ตอนตารางกว้างกว่าจอ */
+  -webkit-overflow-scrolling: touch;
+}
+
+.modern-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  min-width: 640px;
+}
+.modern-table th {
+  padding: 12px 14px;
+  border-bottom: 1.5px solid var(--color-border);
+  color: var(--color-text-faint);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+.modern-table td {
+  padding: 14px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 14px;
+  color: var(--color-text);
+  vertical-align: middle;
+}
+.modern-table tbody tr.ticket-row {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.modern-table tbody tr.ticket-row:hover {
+  background: var(--color-surface-muted);
+}
+
+.cell-sub {
+  display: block;
+  font-size: 12px;
+  color: var(--color-text-faint);
+  font-weight: 400;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+.problem-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  display: block;
+  max-width: 320px;
+  color: var(--color-text);
+}
+
+.id-cell {
+  font-weight: 700;
+  color: var(--color-primary);
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.priority-pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+.priority-pill.normal {
+  color: var(--status-closed-text);
+  background: var(--color-success-soft);
+}
+.priority-pill.urgent {
+  color: var(--status-forwarded-text);
+  background: var(--color-danger-soft);
+}
+
+.sla-flag {
+  margin-left: 6px;
+  font-size: 13px;
+}
+
+.row-arrow {
+  font-size: 15px;
+  color: var(--color-text-faint);
+  transition:
+    color 0.15s,
+    transform 0.15s;
+}
+.modern-table tbody tr.ticket-row:hover .row-arrow {
+  color: var(--color-primary);
+  transform: translateX(3px);
+}
+
+/* หัวคอลัมน์ที่กดเรียงลำดับได้ (ความเร่งด่วน / สถานะ / วันที่สร้าง) */
+.th-sortable {
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.15s;
+}
+.th-sortable:hover {
+  color: var(--color-primary);
+}
+.sort-arrow {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 13px;
+}
+
+/* แถบเลือกคอลัมน์เรียงลำดับบนมือถือ (แทนการกดหัวตารางที่ไม่มีในมุมมองการ์ด) */
+.mobile-sort-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mobile-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--color-surface-muted);
+  border: 1.5px solid var(--color-border);
+  color: var(--color-text-secondary);
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.mobile-sort-btn.active {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+/* ============================== แบ่งหน้า (pagination) ============================== */
+.pagination-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.page-size-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.page-size-field select {
+  background: var(--color-surface-muted);
+  border: 1.5px solid var(--color-border);
+  color: var(--color-text);
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: border-color 0.2s;
+}
+.page-size-field select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.page-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.page-nav-btn {
+  background: var(--color-surface-muted);
+  border: 1.5px solid var(--color-border);
+  color: var(--color-text);
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.page-nav-btn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.page-nav-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.page-indicator {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+/* ============================== การ์ดรายการตั๋วบนมือถือ (แทนตารางที่ต้องเลื่อนแนวนอน) ============================== */
+.ticket-mobile-card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  padding: 14px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.ticket-mobile-card:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+.ticket-mobile-card .row-arrow {
+  transition:
+    color 0.15s,
+    transform 0.15s;
+}
+.ticket-mobile-card:hover .row-arrow {
+  color: var(--color-primary);
+  transform: translateX(3px);
+}
+
+.empty-row {
+  text-align: center;
+  color: var(--color-text-faint);
+  padding: 40px;
+  font-size: 14px;
+}
+
+.shadow-sm {
+  box-shadow: var(--shadow-sm);
+}
+
+/* สรุปจำนวนตั๋วแยกตามกลุ่ม */
+.group-by-tab {
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.group-by-tab:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.group-by-tab.active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+/* แถวสรุปแยกตามแผนก/ผู้รับผิดชอบ - ทำเป็นปุ่มกดได้ ยกเป็นการ์ดมีขอบชัดเจนแทนแถวลอยๆ แบบเดิม
+   (แบบเดิมไม่มีเส้นแบ่งระหว่างแถว ดูเป็นก้อนเดียวกันหมด แยกแต่ละแผนก/คนออกจากกันยาก) */
+.group-by-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  background: var(--color-surface-muted);
+  border: 1.5px solid var(--color-border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    transform 0.15s;
+  font: inherit;
+}
+.group-by-row:hover {
+  border-color: var(--color-primary);
+  transform: translateY(-1px);
+}
+.group-by-row.selected {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+}
+
+/* ไอคอนวงกลม 🏢/👤/❔ นำหน้าแต่ละแถว - ให้สแกนแยกแต่ละแถวได้เร็วขึ้นแทนอ่านแค่ emoji ปนกับข้อความ */
+.group-by-icon-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 16px;
+  background: var(--color-primary-soft);
+}
+.group-by-icon-badge-muted {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+/* ตัวเลข "X ค้าง" เป็น pill สีเน้นแทนตัวหนังสือสีล้วน ให้เด่นขึ้นเป็นจุดสนใจหลักของแถว */
+.group-by-active-count {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.group-by-filter-badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-primary);
+  border-radius: 999px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+
+/* ชิปแจกแจงจำนวนตามสถานะย่อยในแต่ละแถว group-by - ให้เห็นรายละเอียดเพิ่มจาก "X ค้าง" ตัวเดียว
+   ว่างานค้างที่ว่าประกอบด้วยสถานะอะไรบ้าง ไม่ต้องกดเข้าไปดูตารางแยก */
+.status-breakdown-chip {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  line-height: 1.6;
+}
+.status-breakdown-chip.chip-open {
+  color: var(--status-open-text);
+  background: var(--status-open-bg, color-mix(in srgb, var(--status-open-text) 12%, transparent));
+}
+.status-breakdown-chip.chip-in-progress {
+  color: var(--status-in-progress-text);
+  background: var(--status-in-progress-bg, color-mix(in srgb, var(--status-in-progress-text) 12%, transparent));
+}
+.status-breakdown-chip.chip-waiting {
+  color: var(--status-waiting-text);
+  background: var(--status-waiting-bg, color-mix(in srgb, var(--status-waiting-text) 12%, transparent));
+}
+.status-breakdown-chip.chip-pending {
+  color: var(--color-text-secondary);
+  background: var(--color-surface-muted);
+}
+
+.modal-window-wide {
+  max-width: 640px;
+}
+
+/* ป็อปอัพรายชื่อตั๋วเมื่อกดการ์ดสรุปด้านบน */
+.metric-modal-window {
+  max-width: 560px;
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+}
+.metric-modal-body {
+  overflow-y: auto;
+}
+.metric-modal-count {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  color: var(--color-text-faint);
+}
+.metric-modal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.metric-modal-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  padding: 16px 14px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.metric-modal-row:hover {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+}
+.metric-modal-subject {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+.metric-modal-meta {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--color-text-faint);
+}
+
+/* Modal ฟอร์มสร้างตั๋ว */
+.modal-title {
+  margin-bottom: 16px;
+  color: var(--color-text);
+  font-size: 18px;
+  font-weight: 700;
+}
+.modal-body {
+  border-top: 1px solid var(--color-border);
+  padding-top: 18px;
+}
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.modal-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--color-border);
+}
+.modal-section:last-of-type {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.modal-section-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+.step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: 11px;
+  font-weight: 800;
+  margin-right: 4px;
+  flex-shrink: 0;
+}
+
+.modal-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field-group.full {
+  grid-column: 1 / -1;
+}
+.field-group label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.field-group .optional-tag {
+  font-weight: 400;
+  color: var(--color-text-faint);
+}
+.field-group input,
+.field-group select,
+.field-group textarea {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  /* 16px ขึ้นไปเท่านั้น กัน iOS Safari ซูมจออัตโนมัติตอนแตะช่องกรอก */
+  font-size: 16px;
+  width: 100%;
+  transition: border-color 0.2s;
+}
+.field-group textarea {
+  /* กันผู้ใช้ลากขยาย/ย่อกล่องข้อความเอง (มือซนแล้ว UI เพี้ยน) - ความสูงคุมด้วย rows ที่ template แทน */
+  resize: none;
+}
+.field-group input:focus,
+.field-group select:focus,
+.field-group textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+/* โซนอัปโหลดรูปภาพในฟอร์มสร้างตั๋วของแอดมิน (สไตล์เดียวกับ ticket-form) */
+.admin-upload-zone {
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  padding: 22px 16px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--color-surface-muted);
+  transition: border-color 0.15s ease;
+}
+.admin-upload-zone:hover {
+  border-color: var(--color-primary);
+}
+
+.admin-preview-item {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid var(--color-border);
+}
+
+.admin-btn-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  background: rgba(15, 20, 32, 0.8);
+  color: #ffffff;
+  border: none;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.admin-btn-remove::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.priority-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.priority-toggle-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all 0.15s;
+  background: var(--color-surface-muted);
+}
+.priority-toggle-option input[type='radio'] {
+  display: none;
+}
+.priority-toggle-option.selected {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+/* ฟิลด์เพิ่มเติมที่โผล่มาเฉพาะตอนเลือก "เร่งด่วน" */
+.urgent-warning-note {
+  font-size: 12.5px;
+  color: var(--status-forwarded-text);
+  background: var(--color-danger-soft);
+  padding: 8px 12px;
+  border-radius: 8px;
+  margin: 4px 0 2px;
+}
+.urgent-detail-box {
+  min-height: 60px;
+  resize: none;
+}
+.impact-level-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  margin-top: 4px;
+}
+.impact-level-group {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.impact-level-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface-muted);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s;
+}
+.impact-level-btn.selected {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+.impact-level-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+.impact-level-hint {
+  font-size: 11.5px;
+  color: var(--color-text-faint);
+}
+.urgent-extra-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+.btn-cancel-form {
+  padding: 11px 20px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.btn-cancel-form:hover {
+  background: var(--color-border);
+}
+.btn-submit-ticket {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 11px 22px;
+  border-radius: 10px;
+  border: none;
+  background: var(--gradient-brand);
+  color: white;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 20px -8px rgba(76, 70, 224, 0.5);
+  transition: filter 0.15s;
+}
+.btn-submit-ticket:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+.btn-submit-ticket:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ============================== มือถือ/แท็บเล็ตแนวตั้ง (Android/iPhone/iPad) ============================== */
+@media (max-width: 640px) {
+  /* ฟอร์มสร้าง/แก้ไขตั๋วใน modal: ยุบ 2 คอลัมน์เหลือ 1 คอลัมน์ กันช่องกรอกบีบแคบเกินไป */
+  .modal-form-grid {
+    grid-template-columns: 1fr;
+  }
+  /* ปุ่มเลือกระดับผลกระทบ: ยุบ 3 คอลัมน์เหลือ 1 คอลัมน์ อ่านง่ายขึ้นบนจอแคบ */
+  .impact-level-group {
+    grid-template-columns: 1fr;
+  }
+  /* ช่องเหตุผลเร่งด่วน/เบอร์ติดต่อ: ยุบ 2 คอลัมน์เหลือ 1 คอลัมน์ */
+  .urgent-extra-grid {
+    grid-template-columns: 1fr;
+  }
+  /* ปุ่มสร้างตั๋วใหม่: เต็มความกว้างบนมือถือ ให้แตะง่ายและไม่ดันหัวข้อ "รายการทิคเก็ต" แคบเกินไป */
+  .btn-create-ticket-top {
+    width: 100%;
+    text-align: center;
+  }
+  .filter-field {
+    flex: 1 1 140px;
+  }
+  .filter-field select {
+    min-width: 0;
+    width: 100%;
+  }
+  .pagination-bar {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .dashboard-grid,
+  .metrics-grid,
+  .summary-grid { grid-template-columns: 1fr !important; }
+  .modal-form { width: calc(100vw - 24px); max-height: 90dvh; overflow-y: auto; padding: 16px; }
+  .modal-form-grid { grid-template-columns: 1fr !important; }
+  .form-actions { position: sticky; bottom: 0; padding-top: 12px; background: var(--color-surface); }
+}
+
+/* ปุ่ม Export CSV - โทนรองข้างปุ่มสร้างคำร้อง (ปุ่มหลักของแถบนี้) */
+.btn-export-csv {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 16px;
+  min-height: 44px;
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn-export-csv:hover {
+  color: var(--color-text);
+  border-color: var(--color-primary);
+  transform: translateY(-1px);
+}
+.symptom-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 7px;
+  max-width: 360px;
+}
+.metric-modal-topline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.metric-modal-symptoms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.metric-modal-symptom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px 4px 5px;
+  border: 1px solid var(--color-primary-soft);
+  border-radius: 9px;
+  background: rgba(76, 70, 224, 0.08);
+  color: var(--color-text-secondary);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.metric-modal-symptom > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.symptom-mini,
+.symptom-more {
+  display: inline-flex;
+  align-items: center;
+  max-width: 145px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border: 1px solid rgba(129, 140, 248, .22);
+  border-radius: 999px;
+  padding: 3px 8px;
+  color: #aeb8e8;
+  background: rgba(99, 102, 241, .08);
+  font-size: 11px;
+}
+
+.symptom-more {
+  color: #c4b5fd;
+  background: rgba(139, 92, 246, .18);
+}
+.deadline-date-input {
+  color-scheme: dark;
+  min-height: 58px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.deadline-date-input::-webkit-calendar-picker-indicator {
+  opacity: 0.85;
+  cursor: pointer;
+  filter: invert(76%) sepia(72%) saturate(800%) hue-rotate(205deg);
+}

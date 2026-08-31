@@ -1,0 +1,78 @@
+<section class="analytics-shell">
+  <header class="analytics-header">
+    <div>
+      <p class="eyebrow">SERVICE PULSE</p>
+      <h1>จังหวะการทำงานของทีม</h1>
+      <p class="subtitle">ดูปริมาณงานและเวลาที่ทีมใช้ตอบรับ–แก้ไข เพื่อเห็นคอขวดก่อนกระทบ SLA</p>
+    </div>
+    <div class="header-actions">
+      <div class="range-switch" aria-label="เลือกช่วงข้อมูล">
+        @for (days of [7, 30, 90]; track days) {
+          <button type="button" [class.active]="rangeDays() === days" (click)="selectRange(days === 7 ? 7 : days === 30 ? 30 : 90)">
+            {{ days }} วัน
+          </button>
+        }
+      </div>
+      <button type="button" class="export-btn" [disabled]="isLoading() || trend().length === 0" (click)="exportCsv()">
+        <app-icon name="download" [size]="16" /> ส่งออก CSV
+      </button>
+    </div>
+  </header>
+
+  @if (isLoading()) {
+    <div class="loading-panel"><span class="loading-ring"></span> กำลังรวบรวมสัญญาณจากตั๋วงาน…</div>
+  } @else {
+    <div class="metric-strip">
+      <article>
+        <span class="metric-label"><app-icon name="clock" [size]="15" /> ตอบรับครั้งแรก</span>
+        <strong>{{ formatDuration(analytics()?.avg_response_minutes ?? null) }}</strong>
+        <small>จาก {{ analytics()?.response_sample_size ?? 0 }} ตั๋วที่รับเรื่องแล้ว</small>
+      </article>
+      <article>
+        <span class="metric-label"><app-icon name="wrench" [size]="15" /> แก้ไขจนเสร็จ</span>
+        <strong>{{ formatDuration(analytics()?.avg_resolution_minutes ?? null) }}</strong>
+        <small>จาก {{ analytics()?.resolution_sample_size ?? 0 }} ตั๋วที่ Resolve แล้ว</small>
+      </article>
+      <article>
+        <span class="metric-label"><app-icon name="ticket" [size]="15" /> งานเข้าในช่วงนี้</span>
+        <strong>{{ totalTickets() }} ใบ</strong>
+        <small>ช่วง {{ rangeDays() }} วันที่เลือก</small>
+      </article>
+      <article>
+        <span class="metric-label"><app-icon name="zap" [size]="15" /> วันที่งานหนาแน่นสุด</span>
+        <strong>{{ peakDay()?.count ?? 0 }} ใบ</strong>
+        <small>{{ peakDay()?.date ? (peakDay()?.date | date: 'd MMM yyyy') : 'ยังไม่มีข้อมูล' }}</small>
+      </article>
+    </div>
+
+    <article class="pulse-card">
+      <div class="pulse-heading">
+        <div>
+          <h2>ปริมาณตั๋วรายวัน</h2>
+          <p>แต่ละแท่งคือจำนวนเรื่องใหม่ในวันนั้น — ช่องว่างคือวันที่ไม่มีตั๋ว</p>
+        </div>
+        <span class="live-mark"><i></i> {{ rangeDays() }} DAY WINDOW</span>
+      </div>
+
+      @if (totalTickets() === 0) {
+        <div class="empty-state">
+          <app-icon name="bar-chart" [size]="28" />
+          <strong>ช่วงนี้ยังไม่มีตั๋วใหม่</strong>
+          <span>ลองเลือกช่วง 30 หรือ 90 วันเพื่อดูแนวโน้มย้อนหลัง</span>
+        </div>
+      } @else {
+        <div class="chart-scroll">
+          <div class="pulse-chart" [style.--columns]="trend().length">
+            @for (point of trend(); track point.date) {
+              <div class="bar-cell" [attr.title]="point.date + ': ' + point.count + ' ใบ'">
+                <span class="bar-value">{{ point.count || '' }}</span>
+                <i [style.height.%]="barHeight(point.count)" [class.zero]="point.count === 0"></i>
+                <small>{{ point.date | date: 'd MMM' }}</small>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </article>
+  }
+</section>
